@@ -111,5 +111,5 @@ python3 dseams-sys/gen_sys.py path/to/seams-core/include/seams.h dseams-sys/src/
 
 ## Contributing
 
-The conventions for changes, commits and the changelog are in
-[AGENTS.md](https://github.com/d-SEAMS/dseams-rs/blob/main/AGENTS.md).
+Use Conventional Commits and add a news fragment for user-visible
+changes. Update the examples when a public interface changes.

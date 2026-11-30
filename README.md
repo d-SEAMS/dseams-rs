@@ -92,7 +92,7 @@ prints).
 
 [Building from source](https://rust.dseams.info/development.html) covers
 cloning this repository, running the tests and examples, and building the
-documentation. Conventions for changes are in [AGENTS.md](AGENTS.md).
+documentation.
 
 ## Citing
 
