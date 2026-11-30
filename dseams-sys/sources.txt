@@ -18,6 +18,7 @@ src/cluster.cpp
 src/cutoff_csr.cpp
 src/density.cpp
 src/diamond_cna.cpp
+src/exception_typeinfo.cpp
 src/franzblau.cpp
 src/generic.cpp
 src/ira_sofi.cpp
@@ -28,6 +29,7 @@ src/neighbours.cpp
 src/order_parameter.cpp
 src/ozaki.cpp
 src/pntCorrespondence.cpp
+src/pore.cpp
 src/rdf.cpp
 src/ring.cpp
 src/seams_c_api.cpp
@@ -37,6 +39,7 @@ src/shapeMatch.cpp
 src/shell2_count.cpp
 src/shell_kernel.cpp
 src/site.cpp
+src/smooth_cv.cpp
 src/steinhardt_parallel.cpp
 src/topo_bulk.cpp
 src/topo_fingerprint.cpp

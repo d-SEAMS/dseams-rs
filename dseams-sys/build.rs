@@ -328,6 +328,7 @@ fn build_bundled() -> ReaderFeatures {
             .warnings(false)
             .flag("-w")
             .flag("-fopenmp")
+            .define("SEAMS_EH_STATIC", None)
             .define("SEAMS_HAS_OPENMP", "1")
             .define("SEAMS_HAS_LINKCELL", "1")
             .define("EIGEN_MPL2_ONLY", None)

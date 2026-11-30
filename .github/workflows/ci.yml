@@ -4,7 +4,7 @@ name: CI
 # the book and the rustdoc pages to GitHub Pages.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 

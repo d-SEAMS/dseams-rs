@@ -59,6 +59,12 @@ pub const SEAMS_SITE_APOLAR: c_int = 7;
 pub const SEAMS_SITE_WATER_O: c_int = 8;
 pub const SEAMS_SITE_WATER_H: c_int = 9;
 pub const SEAMS_SITE_SOLVENT: c_int = 10;
+pub const SEAMS_CV_RING_COUNT: c_int = 0;
+pub const SEAMS_CV_RING_ATOMS: c_int = 1;
+pub const SEAMS_CV_HEX_BASAL_PAIRS: c_int = 2;
+pub const SEAMS_CV_GYRATION_RG2: c_int = 3;
+pub const SEAMS_CV_GYRATION_VOLUME: c_int = 4;
+pub const SEAMS_CV_STATE: c_int = 5;
 pub const SEAMS_HBOND_EDGE_WITH_H: c_int = 1;
 pub const SEAMS_HBOND_EDGE_WITH_GEOMETRY: c_int = 2;
 
@@ -96,6 +102,10 @@ pub struct seams_hbond_tcf {
 }
 #[repr(C)]
 pub struct seams_reorient {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct seams_cv {
     _private: [u8; 0],
 }
 #[repr(C)]
@@ -336,6 +346,74 @@ extern "C" {
         rings: *const seams_rings,
         size: c_int,
         fraction: *mut f64,
+    ) -> c_int;
+    pub fn seams_switch_rational(
+        r: f64,
+        r0: f64,
+        d0: f64,
+        n: c_int,
+        m: c_int,
+        d_on: f64,
+        d_max: f64,
+        s: *mut f64,
+        dsdr: *mut f64,
+    ) -> c_int;
+    pub fn seams_cv_create(
+        r0: f64,
+        d0: f64,
+        n: c_int,
+        m: c_int,
+        d_on: f64,
+        d_max: f64,
+        max_ring: c_int,
+        out: *mut *mut seams_cv,
+    ) -> c_int;
+    pub fn seams_cv_destroy(cv: *mut seams_cv);
+    pub fn seams_cv_rebuild(
+        cv: *mut seams_cv,
+        sys: *const seams_system,
+        r#type: c_int,
+        atoms: *const c_int,
+        n_atoms: usize,
+        skin: f64,
+    ) -> c_int;
+    pub fn seams_cv_needs_rebuild(
+        cv: *const seams_cv,
+        sys: *const seams_system,
+        stale: *mut c_int,
+    ) -> c_int;
+    pub fn seams_cv_topology(
+        cv: *const seams_cv,
+        n_edges: *mut usize,
+        n_rings: *mut usize,
+        n_pairs: *mut usize,
+    ) -> c_int;
+    pub fn seams_cv_value(
+        cv: *mut seams_cv,
+        sys: *const seams_system,
+        kind: c_int,
+        arg: c_int,
+        value: *mut f64,
+        grad: *mut f64,
+        grad_len: usize,
+    ) -> c_int;
+    pub fn seams_cv_state_clause(
+        cv: *mut seams_cv,
+        state: c_int,
+        kind: c_int,
+        arg: c_int,
+        threshold: f64,
+        width: f64,
+        above: c_int,
+    ) -> c_int;
+    pub fn seams_cv_states(
+        cv: *mut seams_cv,
+        sys: *const seams_system,
+        chi: *mut f64,
+        chi_len: usize,
+        n_states: *mut usize,
+        grad: *mut f64,
+        grad_len: usize,
     ) -> c_int;
     pub fn seams_cages_find(
         sys: *mut seams_system,
@@ -862,5 +940,87 @@ extern "C" {
         tau1_exp: *mut f64,
         tau2_int: *mut f64,
         tau2_exp: *mut f64,
+    ) -> c_int;
+    pub fn seams_density_fractional(
+        sys: *mut seams_system,
+        r#type: c_int,
+        bins: c_int,
+        axis: c_int,
+        direction: *const f64,
+        direction_len: usize,
+        origin: f64,
+        masses: *const f64,
+        masses_len: usize,
+        coordinate: *mut f64,
+        number_density: *mut f64,
+        mass_density: *mut f64,
+        bin_volume: *mut f64,
+        cap: usize,
+        n_out: *mut usize,
+    ) -> c_int;
+    pub fn seams_pore_frame(
+        sys: *mut seams_system,
+        framework_type: c_int,
+        axis: c_int,
+        direction: *const f64,
+        direction_len: usize,
+        centre_frac: *const f64,
+        centre_len: usize,
+        axis_out: *mut f64,
+        centre_out: *mut f64,
+        centre_frac_out: *mut f64,
+        axis_index: *mut c_int,
+    ) -> c_int;
+    pub fn seams_pore_profiles(
+        sys: *mut seams_system,
+        r#type: c_int,
+        radial_bins: c_int,
+        azimuthal_bins: c_int,
+        axial_bins: c_int,
+        r_max: f64,
+        axis: c_int,
+        direction: *const f64,
+        direction_len: usize,
+        centre_frac: *const f64,
+        centre_len: usize,
+        framework_type: c_int,
+        origin: f64,
+        masses: *const f64,
+        masses_len: usize,
+        radius: *mut f64,
+        radial_number: *mut f64,
+        radial_mass: *mut f64,
+        radial_volume: *mut f64,
+        radial_cap: usize,
+        n_radial: *mut usize,
+        theta: *mut f64,
+        azimuthal_number: *mut f64,
+        azimuthal_mass: *mut f64,
+        azimuthal_volume: *mut f64,
+        azimuthal_cap: usize,
+        n_azimuthal: *mut usize,
+        axial: *mut f64,
+        axial_number: *mut f64,
+        axial_mass: *mut f64,
+        axial_volume: *mut f64,
+        axial_cap: usize,
+        n_axial: *mut usize,
+    ) -> c_int;
+    pub fn seams_host_guest(
+        sys: *mut seams_system,
+        guest_type: c_int,
+        framework_type: c_int,
+        cutoff: f64,
+        guest_index: *mut c_int,
+        nearest_index: *mut c_int,
+        nearest_type: *mut c_int,
+        nearest_distance: *mut f64,
+        guest_cap: usize,
+        n_guest: *mut usize,
+        framework_types: *mut c_int,
+        type_cap: usize,
+        n_types: *mut usize,
+        contact_counts: *mut c_int,
+        contact_cap: usize,
     ) -> c_int;
 }
