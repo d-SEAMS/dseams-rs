@@ -186,8 +186,9 @@ jobs:
           rustup default stable
       - name: Install mdBook 0.5.4
         run: |
-          curl -fsSL -o mdbook.tar.gz \
-            https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz
+          # A run-specific URL keeps the signed download redirect fresh.
+          curl -fsSL --retry 3 --retry-all-errors -o mdbook.tar.gz \
+            "https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz?dseams_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7  mdbook.tar.gz" | sha256sum -c -
           mkdir -p "$HOME/.local/bin"
           tar -xzf mdbook.tar.gz -C "$HOME/.local/bin"
