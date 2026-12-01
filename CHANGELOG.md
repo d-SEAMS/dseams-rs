@@ -11,6 +11,17 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.15.0] - 2026-11-30
+
+### Changed
+
+- Link to libseams 2.15.0 and expose its C declarations through dseams-sys.
+
+### Fixed
+
+- The `dseams-sys` build script reruns when `DOCS_RS` changes, so a docs.rs build does not leave an empty link script for a later build in the same target directory.
+
+
 ## [2.14.2] - 2026-11-24
 
 ### Added
