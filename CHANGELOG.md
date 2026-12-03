@@ -11,6 +11,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.0] - 2026-12-02
+
+### Changed
+
+- Bundle the matching d-SEAMS engine and LinkCell release, including the periodic Voronoi implementation.
+
+
 ## [2.15.0] - 2026-11-30
 
 ### Changed

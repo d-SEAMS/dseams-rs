@@ -24,7 +24,7 @@ fn main() {
 
 <!-- [[[cog import dseams_version as v; cog.outl(f'```text\nlibseams {v.VERSION}\n```')]]] -->
 ```text
-libseams 2.15.0
+libseams 2.16.0
 ```
 <!-- [[[end]]] -->
 
