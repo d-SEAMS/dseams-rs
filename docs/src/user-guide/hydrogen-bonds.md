@@ -19,7 +19,8 @@ curl -fsSLO https://raw.githubusercontent.com/d-SEAMS/dseams-rs/main/dseams/test
 filter to keep both species and their molecule IDs. `BondOptions`
 then identifies the oxygen and hydrogen types for the geometry test.
 Its defaults use 3.5 Å for the oxygen neighbour cutoff, 2.42 Å for
-the hydrogen-to-acceptor distance and 30° for the angle.
+the hydrogen-to-acceptor distance and 30° for the angle at the
+acceptor oxygen.
 
 Save the program as `src/main.rs`. It counts pairs with the default
 geometry and repeats the count with an oxygen cutoff shorter than the
@@ -53,11 +54,12 @@ Water pairs at 3.5 Å: 1
 Water pairs at 2.7 Å: 0
 ```
 
-`hbonds` counts each bonded pair once. A zero can also occur when
+`hbonds` counts each bonded pair once in this frame. A zero can also occur when
 the input has no hydrogen sites, so check the species selection
 before comparing trajectories. Use the same geometry for every frame.
 To measure lifetimes, follow the [Python hydrogen-bond tutorial][lifetime],
-which tracks pair identities across frames.
+which tracks pair identities across frames and writes the fractions
+of starting bonds that survive at each lag.
 
 ## Reference
 
