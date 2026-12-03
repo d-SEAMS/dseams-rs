@@ -11,6 +11,25 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.1] - 2026-12-03
+
+
+### Added
+
+- Add `Rings::from_csr` for primitive rings in an existing bond graph.
+- Add a Rust tutorial for partial radial distributions and first-shell coordination.
+- Expose periodic Voronoi volumes, surface areas, and image-resolved faces in Rust, with a worked example for a periodic cube.
+- Teach hydrogen-bond counting in Rust with a runnable water-dimer example.
+
+### Changed
+
+- Clarify the hydrogen-bond angle and how a frame's pair count relates to trajectory survival fractions.
+
+### Fixed
+
+- Link the LinkCell exception implementation into the bundled engine.
+
+
 ## [2.16.0] - 2026-12-02
 
 ### Changed
