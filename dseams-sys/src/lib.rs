@@ -77,6 +77,10 @@ pub struct seams_neighbours {
     _private: [u8; 0],
 }
 #[repr(C)]
+pub struct seams_voronoi {
+    _private: [u8; 0],
+}
+#[repr(C)]
 pub struct seams_rings {
     _private: [u8; 0],
 }
@@ -107,6 +111,20 @@ pub struct seams_reorient {
 #[repr(C)]
 pub struct seams_cv {
     _private: [u8; 0],
+}
+#[repr(C)]
+pub struct seams_voronoi_view {
+    pub n_sites: usize,
+    pub n_faces: usize,
+    pub n_vertices: usize,
+    pub volumes: *const f64,
+    pub surface_areas: *const f64,
+    pub site_offsets: *const usize,
+    pub face_areas: *const f64,
+    pub neighbours: *const c_int,
+    pub shifts: *const c_int,
+    pub face_offsets: *const usize,
+    pub vertex_offsets: *const f64,
 }
 #[repr(C)]
 pub struct seams_hbond_edge {
@@ -289,6 +307,16 @@ extern "C" {
         lsi: *mut f64,
         lsi_len: usize,
     ) -> c_int;
+    pub fn seams_voronoi_find(
+        sys: *mut seams_system,
+        seed_radius: f64,
+        out: *mut *mut seams_voronoi,
+    ) -> c_int;
+    pub fn seams_voronoi_get_view(
+        cells: *const seams_voronoi,
+        out: *mut seams_voronoi_view,
+    ) -> c_int;
+    pub fn seams_voronoi_destroy(cells: *mut seams_voronoi);
     pub fn seams_rings_find(
         sys: *mut seams_system,
         cutoff: f64,
