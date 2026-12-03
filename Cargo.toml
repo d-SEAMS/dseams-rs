@@ -3,7 +3,9 @@ members = ["dseams-sys", "dseams"]
 resolver = "2"
 
 [workspace.package]
+# [[[cog import dseams_version as v; cog.outl(f'version = "{v.VERSION}"')]]]
 version = "2.15.0"
+# [[[end]]]
 edition = "2021"
 rust-version = "1.85"
 authors = [

@@ -9,8 +9,7 @@ skip_ci = "[skip ci]"
 skip_untracked = false
 
 pre_bump_hooks = [
-    "cargo set-version --workspace {{version}}",
-    "python3 -m cogapp -r -I ci/version $(awk 'NF && $1 !~ /^#/' ci/version/files.txt)",
+    "DSEAMS_RELEASE_VERSION={{version}} python3 -m cogapp -r -I ci/version $(awk 'NF && $1 !~ /^#/' ci/version/files.txt)",
     "cargo update --workspace --offline",
     "towncrier build --yes --version {{version}}",
     "cargo metadata --locked --no-deps --format-version 1 > /dev/null",

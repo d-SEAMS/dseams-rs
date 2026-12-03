@@ -19,7 +19,7 @@ towncrier build --draft
 ** Tools
 
 Install Rust 1.85 or newer, a C++20 compiler with OpenMP, Python 3, mdBook
-0.5.4, towncrier, cogapp, cargo-edit and cocogitto 7 or newer. =cog= must be
+0.5.4, towncrier, cogapp and cocogitto 7 or newer. =cog= must be
 cocogitto; the =cogapp= Python package is invoked as =python3 -m cogapp=.
 
 ** Clean-clone validation
@@ -60,8 +60,8 @@ in [[file:testing.org][testing.org]]. They must also pass.
 2. Run the clean-clone validation above.
 3. Preview the computed version with =cog bump --auto --dry-run=, or choose an
    explicit semver with =cog bump --version X.Y.Z --dry-run=.
-4. Run =cog bump --version X.Y.Z=. Its hooks update the workspace version with
-   cargo-edit, render the cogapp copies, refresh =Cargo.lock= offline, build the
+4. Run =cog bump --version X.Y.Z=. Its hooks render the workspace version and
+   its copies with cogapp, refresh =Cargo.lock= offline, build the
    towncrier section, and check locked Cargo metadata. Cocogitto creates the
    version commit and annotated =vX.Y.Z= tag.
 5. Review the version commit, tag and release notes.
