@@ -42,6 +42,7 @@
 //! - Structure: [`System::neighbours`] gives [`Neighbours`],
 //!   [`System::rings`] gives [`Rings`], and [`System::cages`] gives [`Cages`].
 //!   [`System::signature_cages`] counts closed cages by ring signature.
+//! - Periodic geometry: [`System::voronoi`] gives [`VoronoiCells`].
 //! - Distributions and bonds: [`System::rdf`], [`System::running_cn`],
 //!   [`System::density`] and [`System::hbonds`].
 //! - Topology: [`System::fingerprint`], [`System::prisms`] and
@@ -57,7 +58,7 @@
 //! Every call that can fail returns [`Result<T, Error>`](Result). An
 //! [`Error`] carries the engine's message and, when the crate names it, a
 //! [`Status`]. Each handle ([`System`], [`Neighbours`], [`Rings`], [`Cages`],
-//! [`Fingerprint`] and [`Brine`]) owns a native object and frees it in
+//! [`Fingerprint`], [`Brine`] and [`VoronoiCells`]) owns a native object and frees it in
 //! [`Drop`].
 //!
 //! A handle may move to another thread ([`Send`]). It is not [`Sync`],
@@ -1390,6 +1391,107 @@ pub struct Pockets {
     pub reservoir_waters: i32,
 }
 
+/// An owned periodic Voronoi tessellation.
+///
+/// Dropping the source frame does not invalidate the result. Geometry
+/// borrowed through [`Self::view`] remains valid until the result is dropped.
+pub struct VoronoiCells {
+    ptr: std::ptr::NonNull<ffi::seams_voronoi>,
+}
+
+// The native result owns its immutable vectors and has no thread-local data.
+unsafe impl Send for VoronoiCells {}
+
+impl Drop for VoronoiCells {
+    fn drop(&mut self) {
+        unsafe { ffi::seams_voronoi_destroy(self.ptr.as_ptr()) };
+    }
+}
+
+impl VoronoiCells {
+    /// Borrow the cell, face, and vertex arrays without copying.
+    pub fn view(&self) -> Result<VoronoiView<'_>, Error> {
+        let mut view = std::mem::MaybeUninit::uninit();
+        let ptr = self.ptr.as_ptr();
+        check(
+            unsafe { ffi::seams_voronoi_get_view(ptr, view.as_mut_ptr()) },
+            ptr.cast(),
+        )?;
+        // The checked call initializes the C view. All arrays are immutable
+        // and owned by self. C stores each shift and vertex as three consecutive values.
+        let view = unsafe { view.assume_init() };
+        Ok(unsafe {
+            VoronoiView {
+                volumes: self.borrow_array(view.volumes, view.n_sites),
+                surface_areas: self.borrow_array(view.surface_areas, view.n_sites),
+                site_offsets: self.borrow_array(view.site_offsets, view.n_sites + 1),
+                face_areas: self.borrow_array(view.face_areas, view.n_faces),
+                neighbours: self.borrow_array(view.neighbours, view.n_faces),
+                shifts: self.borrow_array(view.shifts.cast(), view.n_faces),
+                face_offsets: self.borrow_array(view.face_offsets, view.n_faces + 1),
+                vertex_offsets: self.borrow_array(view.vertex_offsets.cast(), view.n_vertices),
+            }
+        })
+    }
+
+    // ptr must address a native result array with the given length and representation.
+    unsafe fn borrow_array<T>(&self, ptr: *const T, len: usize) -> &[T] {
+        if len == 0 {
+            &[]
+        } else {
+            unsafe { std::slice::from_raw_parts(ptr, len) }
+        }
+    }
+}
+
+/// Borrowed geometry of every cell, in frame order.
+pub struct VoronoiView<'a> {
+    /// Cell volumes in cubic angstroms.
+    pub volumes: &'a [f64],
+    /// Cell surface areas in square angstroms.
+    pub surface_areas: &'a [f64],
+    site_offsets: &'a [usize],
+    face_areas: &'a [f64],
+    neighbours: &'a [i32],
+    shifts: &'a [[i32; 3]],
+    face_offsets: &'a [usize],
+    vertex_offsets: &'a [[f64; 3]],
+}
+
+impl<'a> VoronoiView<'a> {
+    /// Face indices for one zero-based site. Returns `None` outside the frame.
+    pub fn cell_faces(&self, site: usize) -> Option<std::ops::Range<usize>> {
+        if site >= self.volumes.len() {
+            return None;
+        }
+        Some(self.site_offsets[site]..self.site_offsets[site + 1])
+    }
+
+    /// The geometry of a face returned by [`Self::cell_faces`].
+    pub fn face(&self, face: usize) -> Option<VoronoiFace<'a>> {
+        let area = *self.face_areas.get(face)?;
+        let vertices = self.face_offsets[face]..self.face_offsets[face + 1];
+        Some(VoronoiFace {
+            neighbour: self.neighbours[face],
+            shift: self.shifts[face],
+            area,
+            vertices: &self.vertex_offsets[vertices],
+        })
+    }
+}
+
+/// An image-resolved face of a periodic Voronoi cell.
+pub struct VoronoiFace<'a> {
+    /// Zero-based index of the neighbouring site in the input frame.
+    pub neighbour: i32,
+    /// Integer lattice translation applied to the neighbouring site.
+    pub shift: [i32; 3],
+    /// Face area in square angstroms.
+    pub area: f64,
+    /// Outward-wound Cartesian vertex offsets from the centre site, in angstroms.
+    pub vertices: &'a [[f64; 3]],
+}
+
 /// One directed neighbour pair. The self entry is omitted.
 ///
 /// ```
@@ -2486,6 +2588,22 @@ impl System {
             median,
             n_ice,
         })
+    }
+
+    /// Tessellate the selected sites of a fully periodic frame.
+    ///
+    /// Pass `None` to choose a search radius from the site density or
+    /// supply an initial radius in angstroms. The result owns its geometry.
+    pub fn voronoi(&mut self, seed_radius: Option<f64>) -> Result<VoronoiCells, Error> {
+        let mut out = std::ptr::null_mut();
+        check(
+            unsafe { ffi::seams_voronoi_find(self.ptr, seed_radius.unwrap_or(0.0), &mut out) },
+            self.handle(),
+        )?;
+        let ptr = std::ptr::NonNull::new(out).ok_or_else(|| {
+            Error::from_status(ffi::SEAMS_ERR_INTERNAL, "Voronoi result is null".into())
+        })?;
+        Ok(VoronoiCells { ptr })
     }
 
     /// Cutoff or mutual neighbour list.

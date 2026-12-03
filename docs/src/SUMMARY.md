@@ -15,6 +15,7 @@
     - [Tutorial: rings](user-guide/rings.md)
     - [Tutorial: hydrogen bonds](user-guide/hydrogen-bonds.md)
     - [Tutorial: radial distribution](user-guide/radial-structure.md)
+    - [Tutorial: periodic Voronoi geometry](user-guide/voronoi.md)
     - [Tutorial: an ice-water interface](user-guide/interface.md)
     - [Tutorial: brine](user-guide/brine.md)
     - [Tutorial: nucleation](user-guide/nucleation.md)
