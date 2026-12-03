@@ -26,6 +26,7 @@ The three slab tutorials build their frames in code and need no files.
 - [Cages](cages.md) scores hexagonal and double-diamond cage membership and counts cages by ring signature.
 - [Rings](rings.md) counts primitive rings and reads their atoms.
 - [Hydrogen bonds](hydrogen-bonds.md) counts bonded water pairs and checks the distance criterion.
+- [Radial distribution](radial-structure.md) measures the first coordination shell in a two-species periodic cell.
 - [An ice-water interface](interface.md) labels a slab layer by layer.
 - [Brine](brine.md) locates the ice fronts of a slab and the ion content on each side.
 - [Nucleation](nucleation.md) follows q6-bar and CHILL+ counts as a crystal grows.
