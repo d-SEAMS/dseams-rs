@@ -18,6 +18,7 @@ include = [
   "/tests/ice.rs",
   "/tests/readers.rs",
   "/tests/cpp_match.rs",
+  "/tests/rings_from_csr.rs",
   "/examples/**",
   "/tests/data/**",
   "/README.md",

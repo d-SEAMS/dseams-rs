@@ -1601,6 +1601,39 @@ impl Drop for Rings {
 }
 
 impl Rings {
+    /// Find primitive rings in an explicit bond graph.
+    ///
+    /// `offsets` contains one compressed sparse row offset per site plus a
+    /// final offset equal to `columns.len()`. The first offset is zero.
+    /// `columns` contains zero-based neighbour indices. Either direction
+    /// records a bond, and self-edges and duplicates are ignored.
+    /// `max_size` ranges from three to twelve.
+    ///
+    /// ```
+    /// let rings = seams::Rings::from_csr(&[0, 2, 3, 4, 4], &[1, 3, 2, 3], 4)?;
+    /// assert_eq!(rings.size(), 1);
+    /// assert_eq!(rings.vertices(0)?, [0, 1, 2, 3]);
+    /// # Ok::<(), seams::Error>(())
+    /// ```
+    pub fn from_csr(offsets: &[i32], columns: &[i32], max_size: i32) -> Result<Self, Error> {
+        let mut out = std::ptr::null_mut();
+        check(
+            unsafe {
+                ffi::seams_rings_from_csr(
+                    offsets.as_ptr(),
+                    offsets.len(),
+                    columns.as_ptr(),
+                    columns.len(),
+                    max_size,
+                    std::ptr::null(),
+                    &mut out,
+                )
+            },
+            std::ptr::null(),
+        )?;
+        Ok(Self { ptr: out })
+    }
+
     /// Number of primitive rings.
     ///
     /// ```

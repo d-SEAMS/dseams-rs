@@ -1,7 +1,7 @@
 # Tutorial: rings
 
-A primitive ring is a closed loop of bonded atoms that cannot be split into
-two smaller loops. Ring statistics are a direct fingerprint of a structure:
+A primitive ring is a cycle on which every pair of sites has a shortest
+path that follows the cycle. Ring statistics identify structural motifs:
 ice Ih and cubic ice have only six-membered rings, while a clathrate adds
 five-membered rings. This tutorial counts them on ice Ih and on the sI
 clathrate framework, then reads the atoms of individual rings.
@@ -83,6 +83,33 @@ fraction of atoms on a six-ring 1
 ```
 
 Every atom of the crystal sits on six-rings, so the fraction is 1.
+
+## Rings in an existing bond graph
+
+Use `Rings::from_csr` when another analysis provides the edges. For site
+`i`, the neighbours occupy `columns[offsets[i]..offsets[i + 1]]`. Either
+direction is sufficient to record a bond. Sites with no outgoing edges
+have equal consecutive offsets.
+
+```rust
+use seams::Rings;
+
+fn main() -> Result<(), seams::Error> {
+    let square = Rings::from_csr(&[0, 2, 3, 4, 4], &[1, 3, 2, 3], 4)?;
+    let with_diagonal = Rings::from_csr(&[0, 3, 4, 5, 5], &[1, 2, 3, 2, 3], 4)?;
+    println!("{:?}", square.iter().collect::<Result<Vec<_>, _>>()?);
+    println!("{:?}", with_diagonal.iter().collect::<Result<Vec<_>, _>>()?);
+    Ok(())
+}
+```
+
+```text
+[[0, 1, 2, 3]]
+[[0, 1, 2], [0, 2, 3]]
+```
+
+The new bond between sites 0 and 2 gives a shorter route than either
+side of the square, so the primitive cycles are the two triangles.
 
 ## The six-ring shortcut
 
