@@ -19,6 +19,7 @@ include = [
   "/tests/readers.rs",
   "/tests/cpp_match.rs",
   "/tests/rings_from_csr.rs",
+  "/tests/voronoi.rs",
   "/examples/**",
   "/tests/data/**",
   "/README.md",

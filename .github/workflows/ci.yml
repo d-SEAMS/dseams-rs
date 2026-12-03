@@ -159,7 +159,7 @@ jobs:
           CXX: g++
         run: |
           cargo +stable clippy --features bundled --all-targets --locked -- -D warnings
-          cargo +stable test --features bundled --locked --test ice --examples -- --test-threads=1
+          cargo +stable test --features bundled --locked --test ice --test voronoi --examples -- --test-threads=1
           cargo +stable run --features bundled --locked --example lang_tasks
           python3 docs/check_examples.py --features bundled
       - name: Rustdoc as docs.rs builds it
