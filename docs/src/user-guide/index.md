@@ -5,9 +5,9 @@ check. Every program on these pages is complete. Copy it into a project
 that depends on `dseams`, as set up in [Getting started](../getting-started.md),
 and it runs as shown.
 
-Some tutorials read a LAMMPS dump from disk. Two small dumps ship in the
-`dseams` source, and the pages that need them show one `curl` line to
-fetch each into the directory where you run `cargo run`:
+Some tutorials read a LAMMPS dump from disk. The pages show how to
+fetch each file into the directory where you run `cargo run`. The two
+ice fixtures also ship in the `dseams` source:
 
 ```bash
 base=https://raw.githubusercontent.com/d-SEAMS/dseams-rs/v2.14.1/dseams/tests/data
@@ -25,6 +25,7 @@ The three slab tutorials build their frames in code and need no files.
 - [Bulk ice](bulk-ice.md) tells cubic ice, hexagonal ice and sI clathrate apart.
 - [Cages](cages.md) scores hexagonal and double-diamond cage membership and counts cages by ring signature.
 - [Rings](rings.md) counts primitive rings and reads their atoms.
+- [Hydrogen bonds](hydrogen-bonds.md) counts bonded water pairs and checks the distance criterion.
 - [An ice-water interface](interface.md) labels a slab layer by layer.
 - [Brine](brine.md) locates the ice fronts of a slab and the ion content on each side.
 - [Nucleation](nucleation.md) follows q6-bar and CHILL+ counts as a crystal grows.

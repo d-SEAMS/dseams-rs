@@ -13,6 +13,7 @@
     - [Tutorial: bulk ice](user-guide/bulk-ice.md)
     - [Tutorial: cages](user-guide/cages.md)
     - [Tutorial: rings](user-guide/rings.md)
+    - [Tutorial: hydrogen bonds](user-guide/hydrogen-bonds.md)
     - [Tutorial: an ice-water interface](user-guide/interface.md)
     - [Tutorial: brine](user-guide/brine.md)
     - [Tutorial: nucleation](user-guide/nucleation.md)
