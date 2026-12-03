@@ -47,6 +47,7 @@ src/topo_neighbour_key.cpp
 src/topo_one_dim.cpp
 src/trajectory.cpp
 src/tum_offload.cpp
+src/voronoi_qlm.cpp
 src/water_select.cpp
 src/ylm_cartesian.cpp
 # Compiled on their own with the instruction-set flags meson gives them.
