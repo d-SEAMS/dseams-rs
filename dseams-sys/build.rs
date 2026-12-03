@@ -259,11 +259,19 @@ fn build_bundled() -> ReaderFeatures {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let root = source_root(&manifest);
     let out = PathBuf::from(env::var("OUT_DIR").unwrap());
-    let linkcell = [root.join("linkcell"), root.join("subprojects/linkcell/include")]
-        .into_iter()
-        .find(|dir| dir.join("linkcell.hpp").is_file() && dir.join("linkcell.h").is_file())
-        .expect("bundled libseams needs Linkcell headers: run vendor.py or download the Linkcell subproject");
+    let vendored_linkcell = root.join("linkcell");
+    let wrapped_linkcell = root.join("subprojects/linkcell");
+    let (linkcell, linkcell_error) = [
+        (vendored_linkcell.clone(), vendored_linkcell.join("error.cpp")),
+        (wrapped_linkcell.join("include"), wrapped_linkcell.join("src/error.cpp")),
+    ]
+    .into_iter()
+    .find(|(include, error)| {
+        include.join("linkcell.hpp").is_file() && include.join("linkcell.h").is_file() && error.is_file()
+    })
+    .expect("bundled libseams needs LinkCell headers and error.cpp: run vendor.py or download the LinkCell subproject");
     println!("cargo:rerun-if-changed={}", linkcell.display());
+    println!("cargo:rerun-if-changed={}", linkcell_error.display());
     println!("cargo:rustc-cfg=seams_bundled");
 
     let template = fs::read_to_string(root.join("include/seams_version.h.in")).unwrap();
@@ -329,6 +337,7 @@ fn build_bundled() -> ReaderFeatures {
             .flag("-w")
             .flag("-fopenmp")
             .define("SEAMS_EH_STATIC", None)
+            .define("LINKCELL_EH_STATIC", None)
             .define("SEAMS_HAS_OPENMP", "1")
             .define("SEAMS_HAS_LINKCELL", "1")
             .define("EIGEN_MPL2_ONLY", None)
@@ -367,6 +376,7 @@ fn build_bundled() -> ReaderFeatures {
     let mut lib = base();
     lib.define("SEAMS_YLM_AVX512", "1")
         .files(&core)
+        .file(linkcell_error)
         .objects(&objects);
     let compiler = lib.get_compiler();
     lib.compile("seams_bundled");

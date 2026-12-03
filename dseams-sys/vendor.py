@@ -12,7 +12,8 @@ repository root. Run this before cargo package or cargo publish:
 
 Eigen comes from the 3.4.0 release tarball, checked against its sha256.
 Pass --eigen-tarball to use a tarball that is already on disk.
-Linkcell headers come from the crate pinned in Cargo.lock.
+LinkCell headers and the C++ exception implementation come from the crate
+pinned in Cargo.lock.
 """
 
 import argparse
@@ -131,7 +132,7 @@ def unpack_eigen(tarball, dest):
 
 
 def vendor_linkcell(dest, tmp):
-    """Copy the C and C++ headers from the exact crate the engine links."""
+    """Copy the C and C++ inputs from the exact crate the engine links."""
     lock = tomllib.loads((HERE.parent / "Cargo.lock").read_text())
     package = next(p for p in lock["package"] if p["name"] == "linkcell")
     version = package["version"]
@@ -143,9 +144,9 @@ def vendor_linkcell(dest, tmp):
         raise SystemExit(f"{tarball}: sha256 {digest}, expected {package['checksum']}")
     dest.mkdir()
     with tarfile.open(tarball) as archive:
-        for name in ("linkcell.h", "linkcell.hpp"):
-            with archive.extractfile(f"{stem}/include/{name}") as src:
-                (dest / name).write_bytes(src.read())
+        for path in ("include/linkcell.h", "include/linkcell.hpp", "src/error.cpp"):
+            with archive.extractfile(f"{stem}/{path}") as src:
+                (dest / pathlib.Path(path).name).write_bytes(src.read())
 
 
 def main(argv):
