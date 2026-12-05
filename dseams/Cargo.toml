@@ -20,6 +20,7 @@ include = [
   "/tests/cpp_match.rs",
   "/tests/rings_from_csr.rs",
   "/tests/voronoi.rs",
+  "/tests/hydrogen_bonds.rs",
   "/examples/**",
   "/tests/data/**",
   "/README.md",

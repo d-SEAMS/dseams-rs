@@ -1,4 +1,4 @@
-# Count hydrogen-bonded water pairs
+# Count hydrogen bonds and follow their lifetimes
 
 Use the Rust interface to [d-SEAMS][software-paper] to count bonded
 water pairs in a periodic frame. The example has two water molecules
@@ -57,9 +57,67 @@ Water pairs at 2.7 Å: 0
 `hbonds` counts each bonded pair once in this frame. A zero can also occur when
 the input has no hydrogen sites, so check the species selection
 before comparing trajectories. Use the same geometry for every frame.
-To measure lifetimes, follow the [Python hydrogen-bond tutorial][lifetime],
-which tracks pair identities across frames and writes the fractions
-of starting bonds that survive at each lag.
+
+## Preserve donor and acceptor identities
+
+`System::directed_hbonds` returns each donor–hydrogen–acceptor edge,
+including its distances and angle. Pass the donor and acceptor species
+sets separately. The returned indices are zero-based positions in the
+full frame; keep atom order and selection unchanged across frames.
+
+The dimer's donor is at index 0, its hydrogen at index 1 and its
+acceptor at index 3. To follow a water pair, pass just the donor and
+acceptor indices to `HbondLifetimeAccumulator`. Several hydrogens on
+the same ordered pair count once.
+
+```rust
+use seams::{DirectedBondOptions, HbondLifetimeAccumulator, System};
+
+fn main() -> Result<(), seams::Error> {
+    let mut frame = System::new()?;
+    frame.read("water-dimer.lammpstrj", 1, -1)?;
+    let geometry = DirectedBondOptions {
+        hydrogen: 1,
+        ..DirectedBondOptions::default()
+    };
+    let bonds = frame.directed_hbonds(&[2], &[2], &geometry)?;
+    let pairs: Vec<_> = bonds.iter().map(|b| (b.donor, b.acceptor)).collect();
+    assert_eq!(pairs, vec![(0, 3)]);
+
+    // Three saved frames: the pair forms, breaks, and forms again.
+    let mut lifetime = HbondLifetimeAccumulator::new(2, 1, 0.5, true)?;
+    lifetime.push(&pairs)?;
+    lifetime.push(&[])?;
+    lifetime.push(&pairs)?;
+    let curve = lifetime.curve()?;
+    println!("Lag: {:?}", curve.lag_time);
+    println!("Intermittent: {:?}", curve.intermittent);
+    println!("Continuous: {:?}", curve.continuous);
+    Ok(())
+}
+```
+
+```text
+Lag: [0.0, 0.5, 1.0]
+Intermittent: [1.0, 0.0, 1.0]
+Continuous: [1.0, 0.0, 0.0]
+```
+
+For a real trajectory, read each saved frame in order, construct its
+directed pairs using the same geometry, and call `push` once per frame
+(including frames with no bonds). The first constructor argument is the
+largest lag in saved frames, the second is the spacing between time
+origins in frames, and the third is the time between saved frames.
+Use `false` for the final argument to treat either donor orientation as
+the same pair. `curve()` also returns the number of eligible starting
+frames at each lag. A value is NaN where no starting bonds contribute.
+
+The intermittent curve admits breaking and reforming between endpoints;
+the continuous curve requires presence at every saved frame. Neither
+detects breaks between saved frames. `fit(0.0, 0.0)` reports the native
+correlation integrals and a single-exponential fit over the full positive
+decay range. These integrals are bounded by the observed lag window and
+are not the mean duration of newly formed bond episodes.
 
 ## Reference
 
@@ -68,4 +126,3 @@ Structural Elucidation Analysis for Molecular Simulations][software-paper].
 *Journal of Chemical Information and Modeling*, 60, 2169–2177.
 
 [software-paper]: https://doi.org/10.1021/acs.jcim.0c00031
-[lifetime]: https://python.dseams.info/tutorials/hydrogen-bonds.html

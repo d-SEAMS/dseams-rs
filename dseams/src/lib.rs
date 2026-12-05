@@ -44,7 +44,8 @@
 //!   [`System::signature_cages`] counts closed cages by ring signature.
 //! - Periodic geometry: [`System::voronoi`] gives [`VoronoiCells`].
 //! - Distributions and bonds: [`System::rdf`], [`System::running_cn`],
-//!   [`System::density`] and [`System::hbonds`].
+//!   [`System::density`], [`System::hbonds`] and [`System::directed_hbonds`].
+//!   [`HbondLifetimeAccumulator`] follows ordered or unordered bond pairs across frames.
 //! - Topology: [`System::fingerprint`], [`System::prisms`] and
 //!   [`System::domains`].
 //! - Ice fronts in brine: [`System::brine`] gives [`Brine`].
@@ -938,6 +939,221 @@ impl Default for BondOptions {
             distance: 2.42,
             angle: 30.0,
         }
+    }
+}
+
+/// Geometric settings for a directed donor–hydrogen–acceptor bond.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DirectedBondOptions {
+    /// Donor–acceptor cutoff, angstroms.
+    pub cutoff: f64,
+    /// Hydrogen species code.
+    pub hydrogen: i32,
+    /// Acceptor–hydrogen cutoff, angstroms.
+    pub distance: f64,
+    /// Acceptor-centred angle cutoff, degrees.
+    pub angle: f64,
+    /// Exclude heavy atoms with the same molecule ID.
+    pub exclude_same_mol: bool,
+}
+
+impl Default for DirectedBondOptions {
+    fn default() -> Self {
+        let options = BondOptions::default();
+        Self {
+            cutoff: options.cutoff,
+            hydrogen: options.hydrogen,
+            distance: options.distance,
+            angle: options.angle,
+            exclude_same_mol: true,
+        }
+    }
+}
+
+/// One directed hydrogen bond in frame order.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DirectedHbond {
+    /// Zero-based donor heavy-atom index.
+    pub donor: i32,
+    /// Zero-based hydrogen index.
+    pub hydrogen: i32,
+    /// Zero-based acceptor heavy-atom index.
+    pub acceptor: i32,
+    /// Minimum-image acceptor–hydrogen distance, angstroms.
+    pub acceptor_hydrogen_distance: f64,
+    /// Minimum-image donor–acceptor distance, angstroms.
+    pub donor_acceptor_distance: f64,
+    /// Acceptor-centred angle, degrees (zero for a linear bond).
+    pub angle: f64,
+}
+
+/// Correlation of starting hydrogen-bond pairs and their continuous survival.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HbondLifetimeCurve {
+    /// Lag time in the units of the supplied frame spacing.
+    pub lag_time: Vec<f64>,
+    /// Fraction of starting pairs present at the lag, including reformed bonds.
+    pub intermittent: Vec<f64>,
+    /// Fraction of starting pairs present at every saved frame through the lag.
+    pub continuous: Vec<f64>,
+    /// Eligible starting frames at each lag, including empty frames.
+    pub n_origins: Vec<usize>,
+}
+
+/// Native integrated and single-exponential hydrogen-bond decay times.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HbondLifetimeFit {
+    /// Intermittent integral through the first non-positive point or final lag.
+    pub intermittent_integral: f64,
+    /// Intermittent exponential decay time, NaN if no decay fit is defined.
+    pub intermittent_exponential: f64,
+    /// Continuous integral through the first non-positive point or final lag.
+    pub continuous_integral: f64,
+    /// Continuous exponential decay time, NaN if no decay fit is defined.
+    pub continuous_exponential: f64,
+}
+
+/// Streaming native accumulator for consecutive saved frames.
+///
+/// Keep the heavy atom identities consistent across frames. Empty frames
+/// still advance the lag clock. With `directed=false`, either orientation
+/// represents the same bond pair. Multiple copies of a pair count once.
+pub struct HbondLifetimeAccumulator {
+    ptr: std::ptr::NonNull<ffi::seams_hbond_tcf>,
+}
+
+// The handle owns its state and can move between threads, but not be shared.
+unsafe impl Send for HbondLifetimeAccumulator {}
+
+impl Drop for HbondLifetimeAccumulator {
+    fn drop(&mut self) {
+        unsafe { ffi::seams_hbond_tcf_destroy(self.ptr.as_ptr()) };
+    }
+}
+
+impl HbondLifetimeAccumulator {
+    /// Create a lifetime accumulator.
+    ///
+    /// `max_lag` is in frames (zero includes every lag). `origin_stride`
+    /// is the positive spacing between starting frames. `dt` is the
+    /// positive, uniform time between consecutive saved frames.
+    ///
+    /// ```
+    /// let mut life = seams::HbondLifetimeAccumulator::new(2, 1, 0.5, true)?;
+    /// life.push(&[(1, 2)])?;
+    /// life.push(&[])?;
+    /// life.push(&[(1, 2)])?;
+    /// let curve = life.curve()?;
+    /// assert_eq!(curve.intermittent, [1.0, 0.0, 1.0]);
+    /// assert_eq!(curve.continuous, [1.0, 0.0, 0.0]);
+    /// # Ok::<(), seams::Error>(())
+    /// ```
+    pub fn new(
+        max_lag: usize,
+        origin_stride: usize,
+        dt: f64,
+        directed: bool,
+    ) -> Result<Self, Error> {
+        let mut raw = std::ptr::null_mut();
+        check(
+            unsafe {
+                ffi::seams_hbond_tcf_create(
+                    max_lag,
+                    origin_stride,
+                    dt,
+                    i32::from(directed),
+                    &mut raw,
+                )
+            },
+            std::ptr::null(),
+        )?;
+        let ptr = std::ptr::NonNull::new(raw)
+            .ok_or_else(|| Error::argument("native lifetime handle is null"))?;
+        Ok(Self { ptr })
+    }
+
+    /// Add one frame's `(donor, acceptor)` pairs, including an empty slice.
+    pub fn push(&mut self, pairs: &[(i32, i32)]) -> Result<(), Error> {
+        let (donors, acceptors): (Vec<_>, Vec<_>) = pairs.iter().copied().unzip();
+        let ptr = self.ptr.as_ptr();
+        check(
+            unsafe {
+                ffi::seams_hbond_tcf_push(ptr, donors.as_ptr(), acceptors.as_ptr(), pairs.len())
+            },
+            ptr.cast(),
+        )
+    }
+
+    /// Copy the current curves; empty starting-bond populations yield NaN.
+    pub fn curve(&self) -> Result<HbondLifetimeCurve, Error> {
+        let ptr = self.ptr.as_ptr();
+        let mut count = 0;
+        check(
+            unsafe {
+                ffi::seams_hbond_tcf_curve(
+                    ptr,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    0,
+                    &mut count,
+                )
+            },
+            ptr.cast(),
+        )?;
+        let mut result = HbondLifetimeCurve {
+            lag_time: vec![0.0; count],
+            intermittent: vec![0.0; count],
+            continuous: vec![0.0; count],
+            n_origins: vec![0; count],
+        };
+        if count > 0 {
+            check(
+                unsafe {
+                    ffi::seams_hbond_tcf_curve(
+                        ptr,
+                        result.lag_time.as_mut_ptr(),
+                        result.intermittent.as_mut_ptr(),
+                        result.continuous.as_mut_ptr(),
+                        result.n_origins.as_mut_ptr(),
+                        count,
+                        &mut count,
+                    )
+                },
+                ptr.cast(),
+            )?;
+        }
+        Ok(result)
+    }
+
+    /// Fit the exponential decay over the supplied time window.
+    ///
+    /// `(0.0, 0.0)` selects the full positive decay range. Integrals
+    /// extend from zero lag to the first non-positive point or final lag.
+    pub fn fit(&self, time_start: f64, time_end: f64) -> Result<HbondLifetimeFit, Error> {
+        let ptr = self.ptr.as_ptr();
+        let mut result = HbondLifetimeFit {
+            intermittent_integral: 0.0,
+            intermittent_exponential: 0.0,
+            continuous_integral: 0.0,
+            continuous_exponential: 0.0,
+        };
+        check(
+            unsafe {
+                ffi::seams_hbond_tcf_fit(
+                    ptr,
+                    time_start,
+                    time_end,
+                    &mut result.intermittent_integral,
+                    &mut result.intermittent_exponential,
+                    &mut result.continuous_integral,
+                    &mut result.continuous_exponential,
+                )
+            },
+            ptr.cast(),
+        )?;
+        Ok(result)
     }
 }
 
@@ -2963,6 +3179,76 @@ impl System {
             self.handle(),
         )?;
         Ok(n_bonds)
+    }
+
+    /// Enumerate directed donor–hydrogen–acceptor bonds in the current frame.
+    ///
+    /// Hydrogen assignment uses the molecule IDs from the trajectory. Donor
+    /// and acceptor type sets may differ, for example to select water donors
+    /// and framework acceptors. Indices are zero-based positions in the frame;
+    /// keep the same atom order and selection when tracking pairs over time.
+    pub fn directed_hbonds(
+        &mut self,
+        donor_types: &[i32],
+        acceptor_types: &[i32],
+        options: &DirectedBondOptions,
+    ) -> Result<Vec<DirectedHbond>, Error> {
+        let call = |edges, cap, count: &mut usize| unsafe {
+            ffi::seams_directed_hbonds(
+                self.ptr,
+                options.cutoff,
+                options.distance,
+                options.angle,
+                donor_types.as_ptr(),
+                donor_types.len(),
+                acceptor_types.as_ptr(),
+                acceptor_types.len(),
+                options.hydrogen,
+                i32::from(options.exclude_same_mol),
+                edges,
+                cap,
+                count,
+            )
+        };
+        let mut count = 0usize;
+        check(call(std::ptr::null_mut(), 0, &mut count), self.handle())?;
+        let mut rows = Vec::with_capacity(count);
+        rows.resize_with(count, || ffi::seams_directed_hbond {
+            size: std::mem::size_of::<ffi::seams_directed_hbond>() as u32,
+            donor: 0,
+            hydrogen: 0,
+            acceptor: 0,
+            d_AH: 0.0,
+            d_DA: 0.0,
+            angle: 0.0,
+        });
+        if count > 0 {
+            check(
+                call(rows.as_mut_ptr(), rows.len(), &mut count),
+                self.handle(),
+            )?;
+        }
+        rows.truncate(count);
+        let index = |value| {
+            i32::try_from(value).map_err(|_| {
+                Error::from_status(
+                    ffi::SEAMS_ERR_INTERNAL,
+                    "native site index exceeds i32".into(),
+                )
+            })
+        };
+        rows.into_iter()
+            .map(|row| {
+                Ok(DirectedHbond {
+                    donor: index(row.donor)?,
+                    hydrogen: index(row.hydrogen)?,
+                    acceptor: index(row.acceptor)?,
+                    acceptor_hydrogen_distance: row.d_AH,
+                    donor_acceptor_distance: row.d_DA,
+                    angle: row.angle,
+                })
+            })
+            .collect()
     }
 
     /// Number density along one cell axis.
