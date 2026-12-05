@@ -103,6 +103,8 @@ Intermittent: [1.0, 0.0, 1.0]
 Continuous: [1.0, 0.0, 0.0]
 ```
 
+![Intermittent correlation returns to one while continuous survival stays at zero after the bond breaks.](../assets/hbond-break-return.svg)
+
 For a real trajectory, read each saved frame in order, construct its
 directed pairs using the same geometry, and call `push` once per frame
 (including frames with no bonds). The first constructor argument is the

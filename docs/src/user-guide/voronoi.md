@@ -8,16 +8,18 @@ a reference for comparison.
 
 ## Tessellate a one-site cube
 
-Use the Rust binding from Git for this example. Add the dependency under
-`[dependencies]` in `Cargo.toml`.
+From a Cargo project, add the published crate with its bundled-engine
+feature.
 
-```toml
-dseams = { git = "https://github.com/d-SEAMS/dseams-rs", features = ["bundled"] }
+```bash
+cargo add dseams --features bundled
 ```
 
 Put one site in a periodic cube with 3 Å edges. Its Voronoi cell fills the
 box. The six faces touch copies of the same site in neighbouring cells,
 so the face records distinguish the copies by lattice shift.
+
+![A cubic cell centred on one periodic site, with six translated images supporting its faces.](../assets/voronoi-one-site.svg)
 
 Save the program as `src/main.rs` and run `cargo run`.
 
