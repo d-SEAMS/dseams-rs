@@ -11,6 +11,17 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.2] - 2026-12-05
+
+### Changed
+
+- Build against d-SEAMS 2.16.2, including the lower-memory dense ring census and summed smooth ring counts.
+
+### Fixed
+
+- Clarify `cargo add dseams --features bundled` versus linking an installed `libseams` in `development.md`, and fix the Lechner-Dellago `q6-bar` definition and equations in `nucleation.md` and rustdoc.
+
+
 ## [2.16.1] - 2026-12-03
 
 
