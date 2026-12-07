@@ -3017,6 +3017,40 @@ impl System {
     pub fn rdf(&mut self, options: &DistributionOptions) -> Result<Distribution, Error> {
         let mut n_out = 0usize;
         let mut volume = 0.0;
+        if let Ok(bins) = usize::try_from(options.bins) {
+            if bins > 0 {
+                let mut radius = vec![0.0; bins];
+                let mut g = vec![0.0; bins];
+                let mut count = vec![0; bins];
+                check(
+                    unsafe {
+                        ffi::seams_rdf(
+                            self.ptr,
+                            options.rmax,
+                            options.bins,
+                            options.type_i,
+                            options.type_j,
+                            radius.as_mut_ptr(),
+                            g.as_mut_ptr(),
+                            count.as_mut_ptr(),
+                            bins,
+                            &mut n_out,
+                            &mut volume,
+                        )
+                    },
+                    self.handle(),
+                )?;
+                radius.truncate(n_out);
+                g.truncate(n_out);
+                count.truncate(n_out);
+                return Ok(Distribution {
+                    radius,
+                    g,
+                    count,
+                    volume,
+                });
+            }
+        }
         check(
             unsafe {
                 ffi::seams_rdf(
@@ -3082,6 +3116,34 @@ impl System {
         options: &DistributionOptions,
     ) -> Result<RunningCoordination, Error> {
         let mut n_out = 0usize;
+        if let Ok(bins) = usize::try_from(options.bins) {
+            if bins > 0 {
+                let mut radius = vec![0.0; bins];
+                let mut coordination = vec![0.0; bins];
+                check(
+                    unsafe {
+                        ffi::seams_running_cn(
+                            self.ptr,
+                            options.rmax,
+                            options.bins,
+                            options.type_i,
+                            options.type_j,
+                            radius.as_mut_ptr(),
+                            coordination.as_mut_ptr(),
+                            bins,
+                            &mut n_out,
+                        )
+                    },
+                    self.handle(),
+                )?;
+                radius.truncate(n_out);
+                coordination.truncate(n_out);
+                return Ok(RunningCoordination {
+                    radius,
+                    coordination,
+                });
+            }
+        }
         check(
             unsafe {
                 ffi::seams_running_cn(
@@ -3263,6 +3325,33 @@ impl System {
     /// ```
     pub fn density(&mut self, options: &DensityOptions) -> Result<DensityProfile, Error> {
         let mut n_out = 0usize;
+        if let Ok(bins) = usize::try_from(options.bins) {
+            if bins > 0 {
+                let mut coordinate = vec![0.0; bins];
+                let mut density = vec![0.0; bins];
+                check(
+                    unsafe {
+                        ffi::seams_density_axis(
+                            self.ptr,
+                            options.species,
+                            options.bins,
+                            options.axis as c_int,
+                            coordinate.as_mut_ptr(),
+                            density.as_mut_ptr(),
+                            bins,
+                            &mut n_out,
+                        )
+                    },
+                    self.handle(),
+                )?;
+                coordinate.truncate(n_out);
+                density.truncate(n_out);
+                return Ok(DensityProfile {
+                    coordinate,
+                    density,
+                });
+            }
+        }
         check(
             unsafe {
                 ffi::seams_density_axis(
