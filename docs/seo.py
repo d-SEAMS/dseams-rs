@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add and validate search metadata on every generated documentation page."""
+"""Add and validate search and plain-text index metadata on generated documentation pages."""
 
 import argparse
 import html
@@ -20,6 +20,20 @@ SITE_NAME = "dseams Rust documentation"
 SOCIAL_IMAGE = "https://dseams.info/images/og-card.png"
 START = "<!-- dseams-seo:start -->"
 END = "<!-- dseams-seo:end -->"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def package_version():
+    cargo = REPO_ROOT / "Cargo.toml"
+    if cargo.is_file():
+        match = re.search(
+            r'^version\s*=\s*"([^"]+)"',
+            cargo.read_text(encoding="utf-8"),
+            re.M,
+        )
+        if match:
+            return match.group(1)
+    return ""
 
 
 def canonical_url(base_url, relative):
@@ -69,45 +83,49 @@ def remove_generated_metadata(text):
     return text
 
 
-def metadata(title, description, canonical, sitemap):
+def metadata(title, description, canonical, sitemap, llms_url, version):
+    app_node = {
+        "@type": "SoftwareApplication",
+        "name": "dseams",
+        "applicationCategory": "ScientificApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "url": canonical,
+        "citation": DOI,
+    }
+    code_node = {
+        "@type": "SoftwareSourceCode",
+        "name": "dseams-rs",
+        "codeRepository": REPOSITORY,
+        "programmingLanguage": "Rust",
+        "url": REPOSITORY,
+        "citation": DOI,
+    }
+    if version:
+        app_node["softwareVersion"] = version
+        code_node["version"] = version
     graph = {
         "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "SoftwareApplication",
-                "name": "dseams",
-                "applicationCategory": "ScientificApplication",
-                "operatingSystem": "Linux, macOS, Windows",
-                "url": canonical,
-                "citation": DOI,
-            },
-            {
-                "@type": "SoftwareSourceCode",
-                "name": "dseams-rs",
-                "codeRepository": REPOSITORY,
-                "programmingLanguage": "Rust",
-                "url": REPOSITORY,
-                "citation": DOI,
-            },
-        ],
+        "@graph": [app_node, code_node],
     }
     escaped_title = html.escape(title, quote=True)
     escaped_description = html.escape(description, quote=True)
     escaped_url = html.escape(canonical, quote=True)
     sitemap_url = html.escape(sitemap, quote=True)
+    llms_escaped = html.escape(llms_url, quote=True)
     return "\n".join(
         [
             START,
             f'<meta name="description" content="{escaped_description}">',
             f'<link rel="canonical" href="{escaped_url}">',
             f'<link rel="sitemap" type="application/xml" href="{sitemap_url}">',
+            f'<link rel="alternate" type="text/plain" title="LLMs Index" href="{llms_escaped}">',
             '<meta property="og:type" content="website">',
             f'<meta property="og:site_name" content="{html.escape(SITE_NAME, quote=True)}">',
             f'<meta property="og:title" content="{escaped_title}">',
             f'<meta property="og:description" content="{escaped_description}">',
             f'<meta property="og:url" content="{escaped_url}">',
             f'<meta property="og:image" content="{SOCIAL_IMAGE}">',
-            '<meta name="twitter:card" content="summary">',
+            '<meta name="twitter:card" content="summary_large_image">',
             f'<meta name="twitter:title" content="{escaped_title}">',
             f'<meta name="twitter:description" content="{escaped_description}">',
             f'<meta name="twitter:image" content="{SOCIAL_IMAGE}">',
@@ -119,15 +137,48 @@ def metadata(title, description, canonical, sitemap):
     )
 
 
+def publish_llms(root):
+    llms_src = REPO_ROOT / "llms.txt"
+    if not llms_src.is_file():
+        raise ValueError(f"missing {llms_src}")
+    llms_text = llms_src.read_text(encoding="utf-8")
+    (root / "llms.txt").write_text(llms_text, encoding="utf-8")
+
+    sections = [llms_text.strip()]
+    readme = REPO_ROOT / "README.md"
+    if readme.is_file():
+        sections.append(
+            "<!-- source: README.md -->\n\n"
+            + readme.read_text(encoding="utf-8").strip()
+        )
+    docs_src = REPO_ROOT / "docs" / "src"
+    if docs_src.is_dir():
+        for page in sorted(docs_src.rglob("*.md")):
+            rel = page.relative_to(REPO_ROOT).as_posix()
+            sections.append(
+                f"<!-- source: {rel} -->\n\n"
+                + page.read_text(encoding="utf-8").strip()
+            )
+    (root / "llms-full.txt").write_text(
+        "\n\n---\n\n".join(sections) + "\n", encoding="utf-8"
+    )
+
+
 def apply(root, base_url):
     pages = sorted(root.rglob("*.html"))
     if not pages:
         raise ValueError(f"no HTML pages found in {root}")
+    version = package_version()
+    sitemap_url = canonical_url(base_url, Path("sitemap.xml"))
+    llms_url = canonical_url(base_url, Path("llms.txt"))
+    llms_full_url = canonical_url(base_url, Path("llms-full.txt"))
 
     titles = {}
     prepared = []
     for path in pages:
-        text = remove_generated_metadata(path.read_text(encoding="utf-8", errors="replace"))
+        text = remove_generated_metadata(
+            path.read_text(encoding="utf-8", errors="replace")
+        )
         relative = path.relative_to(root)
         title = page_title(text, relative)
         titles[title] = titles.get(title, 0) + 1
@@ -149,12 +200,20 @@ def apply(root, base_url):
                 flags=re.I | re.S,
             )
         else:
-            text = re.sub(r"<head\b[^>]*>", lambda match: match.group(0) + "\n" + title_tag, text, count=1, flags=re.I)
+            text = re.sub(
+                r"<head\b[^>]*>",
+                lambda match: match.group(0) + "\n" + title_tag,
+                text,
+                count=1,
+                flags=re.I,
+            )
         block = metadata(
             title,
             description,
             canonical,
-            canonical_url(base_url, Path("sitemap.xml")),
+            sitemap_url,
+            llms_url,
+            version,
         )
         if not re.search(r"</head\s*>", text, re.I):
             raise ValueError(f"{relative} has no closing head element")
@@ -167,7 +226,9 @@ def apply(root, base_url):
         ):
             urls.append(canonical)
 
-    sitemap = ElementTree.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    sitemap = ElementTree.Element(
+        "urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+    )
     for url in urls:
         node = ElementTree.SubElement(sitemap, "url")
         ElementTree.SubElement(node, "loc").text = url
@@ -175,10 +236,17 @@ def apply(root, base_url):
         root / "sitemap.xml", encoding="utf-8", xml_declaration=True
     )
     (root / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\n"
-        f"Sitemap: {canonical_url(base_url, Path('sitemap.xml'))}\n",
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"
+        "\n"
+        f"Sitemap: {sitemap_url}\n"
+        "\n"
+        f"# Markdown index: {llms_url}\n"
+        f"# Full documentation: {llms_full_url}\n",
         encoding="utf-8",
     )
+    publish_llms(root)
 
 
 def attribute(text, element, key, value):
@@ -208,7 +276,9 @@ def check(root):
     for path in pages:
         relative = path.relative_to(root)
         text = path.read_text(encoding="utf-8", errors="replace")
-        title_match = re.search(r"<title\b[^>]*>\s*(.*?)\s*</title\s*>", text, re.I | re.S)
+        title_match = re.search(
+            r"<title\b[^>]*>\s*(.*?)\s*</title\s*>", text, re.I | re.S
+        )
         description_match = attribute(text, "meta", "name", "description")
         canonical_match = attribute(text, "link", "rel", "canonical")
         required_og = [
@@ -249,13 +319,20 @@ def check(root):
             missing.append(f"og:image={SOCIAL_IMAGE}")
         if not twitter_image or content(twitter_image) != SOCIAL_IMAGE:
             missing.append(f"twitter:image={SOCIAL_IMAGE}")
-        if DOI not in text or '"SoftwareApplication"' not in text or '"SoftwareSourceCode"' not in text:
+        if (
+            DOI not in text
+            or '"SoftwareApplication"' not in text
+            or '"SoftwareSourceCode"' not in text
+            or '"softwareVersion"' not in text
+        ):
             missing.append("structured data")
         if missing:
             errors.append(f"{relative}: missing {', '.join(missing)}")
             continue
         title = html.unescape(re.sub(r"<[^>]+>", "", title_match.group(1))).strip()
-        description = re.search(r'\bcontent\s*=\s*["\']([^"\']+)', description_match.group(0), re.I)
+        description = re.search(
+            r'\bcontent\s*=\s*["\']([^"\']+)', description_match.group(0), re.I
+        )
         description = html.unescape(description.group(1)).strip() if description else ""
         seen_titles.setdefault(title, []).append(relative)
         seen_descriptions.setdefault(description, []).append(relative)
@@ -268,15 +345,19 @@ def check(root):
                 errors.append(
                     f"duplicate {label} on " + ", ".join(str(path) for path in paths)
                 )
-    if not (root / "sitemap.xml").is_file():
-        errors.append("missing sitemap.xml")
+    for asset in ("sitemap.xml", "llms.txt", "llms-full.txt"):
+        target = root / asset
+        if not target.is_file() or target.stat().st_size == 0:
+            errors.append(f"missing {asset}")
     robots = root / "robots.txt"
     if not robots.is_file():
         errors.append("missing robots.txt")
-    elif "Sitemap: https://rust.dseams.info/sitemap.xml" not in robots.read_text(
-        encoding="utf-8"
-    ):
-        errors.append("robots.txt has no custom-domain sitemap")
+    else:
+        rtext = robots.read_text(encoding="utf-8")
+        if "Sitemap: https://rust.dseams.info/sitemap.xml" not in rtext:
+            errors.append("robots.txt has no custom-domain sitemap")
+        if "Content-Signal:" not in rtext:
+            errors.append("robots.txt has no Content-Signal directive")
     if errors:
         raise ValueError("\n".join(errors))
     print(f"Search metadata ok ({len(pages)} HTML pages)")
