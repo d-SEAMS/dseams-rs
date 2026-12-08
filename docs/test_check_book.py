@@ -50,7 +50,7 @@ def assert_posix_validator(book):
     this does not read os.name and does not patch anything.
     """
     anchor = "C:\\checkout"
-    rel = "D:AGENTS.md"
+    rel = "D:README.md"
     windows = PureWindowsPath(rel)
     if windows.is_absolute() or ".." in windows.parts:
         book.fail(f"Windows flavour already rejects {rel!r}: {windows.parts}")
@@ -66,33 +66,33 @@ def assert_posix_validator(book):
         book.fail(f"backslash path did not leave the anchor: {escaped}")
     if book.repository_parts(backslash) is not None:
         book.fail("validator accepted a backslash path")
-    for collapsed in ("./AGENTS.md", ".//AGENTS.md", "docs//file.md"):
+    for collapsed in ("./README.md", ".//README.md", "docs//file.md"):
         folded = PureWindowsPath(collapsed)
         if folded.is_absolute() or ".." in folded.parts:
             book.fail(f"Windows flavour already rejects {collapsed!r}")
         if book.repository_parts(collapsed) is not None:
             book.fail(f"validator accepted {collapsed!r}")
     for sample in (
-        "C:/AGENTS.md",
-        "\\..\\AGENTS.md",
+        "C:/README.md",
+        "\\..\\README.md",
         "a\x00b",
-        "/AGENTS.md",
-        "foo/../AGENTS.md",
+        "/README.md",
+        "foo/../README.md",
     ):
         if book.repository_parts(sample) is not None:
             book.fail(f"validator accepted {sample!r}")
-    good = book.repository_parts("docs/src/SUMMARY.md")
-    if good != ("docs", "src", "SUMMARY.md"):
+    good = book.repository_parts("docs/orgmode/index.org")
+    if good != ("docs", "orgmode", "index.org"):
         book.fail(f"normal path parsed as {good!r}")
     joined_good = ntpath.normpath(ntpath.join(anchor, *good))
-    expect = ntpath.normpath(anchor + "\\docs\\src\\SUMMARY.md")
+    expect = ntpath.normpath(anchor + "\\docs\\orgmode\\index.org")
     if joined_good != expect:
         book.fail(f"validated parts did not stay under the anchor: {joined_good}")
 
 
 def main():
     book = load()
-    blob = "https://github.com/d-SEAMS/dseams-rs/blob/main/AGENTS.md"
+    blob = "https://github.com/d-SEAMS/dseams-rs/blob/main/README.md"
     missing = "https://github.com/d-SEAMS/dseams-rs/blob/main/no-such-book-file.md"
     tree = "https://github.com/d-SEAMS/dseams-rs/tree/main/docs"
     external = "https://example.com/dseams-book-link-check"
@@ -107,17 +107,17 @@ def main():
         book.fail(f"existing tree was rejected: {tree}")
     assert_missing(book, missing, "no-such-book-file.md")
     assert_missing(book, "https://github.com/d-SEAMS/dseams-rs/blob/main/docs", "docs")
-    assert_missing(book, "https://github.com/d-SEAMS/dseams-rs/tree/main/AGENTS.md", "AGENTS.md")
+    assert_missing(book, "https://github.com/d-SEAMS/dseams-rs/tree/main/README.md", "README.md")
 
     # URL paths are POSIX. These are the shapes Path() collapses or, on
     # Windows, fails to treat as escape. Each must fail as a missing path.
     prefix = "https://github.com/d-SEAMS/dseams-rs/blob/main/"
     bad_links = [
-        ("./AGENTS.md", "./AGENTS.md"),
-        (".//AGENTS.md", ".//AGENTS.md"),
-        ("D%3AAGENTS.md", "D:AGENTS.md"),
-        ("C%3A/AGENTS.md", "C:/AGENTS.md"),
-        ("%5C..%5CAGENTS.md", "\\..\\AGENTS.md"),
+        ("./README.md", "./README.md"),
+        (".//README.md", ".//README.md"),
+        ("D%3AREADME.md", "D:README.md"),
+        ("C%3A/README.md", "C:/README.md"),
+        ("%5C..%5CREADME.md", "\\..\\README.md"),
         ("docs%5C..%5C..%5Cetc", "docs\\..\\..\\etc"),
         ("a%00b", "a\x00b"),
     ]

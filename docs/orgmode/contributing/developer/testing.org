@@ -58,7 +58,7 @@ cargo package --workspace --allow-dirty
 #+begin_src bash
 DOCS_RS=1 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --workspace
 python3 docs/check_rustdoc.py target/doc
-mdbook build docs
+python3 docs/build.py
 cp -r target/doc docs/book/api
 cp docs/rustdoc-index.html docs/book/api/index.html
 python3 docs/check_book.py docs/book

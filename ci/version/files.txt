@@ -6,4 +6,4 @@ CITATION.cff
 seams-core.env
 towncrier.toml
 dseams-sys/README.md
-docs/src/user-guide/link.md
+docs/orgmode/user-guide/link.org

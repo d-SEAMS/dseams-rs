@@ -12,7 +12,7 @@ This section covers development of the =dseams= and =dseams-sys= crates.
 |------+---------|
 | =dseams/= | Safe Rust API, examples and integration tests |
 | =dseams-sys/= | Generated C declarations and the libseams build |
-| =docs/= | mdBook user documentation and developer Org files |
+| =docs/= | Org-mode Sphinx documentation and developer notes |
 | =newsfragments/= | Towncrier input for the next release |
 | =ci/version/= | Cogapp version copies |
 
@@ -25,7 +25,7 @@ This section covers development of the =dseams= and =dseams-sys= crates.
 | =cargo test -- --test-threads=1= | Run the workspace tests and doctests |
 | =cargo test --examples -- --test-threads=1= | Run example assertions |
 | =RUSTDOCFLAGS="-D warnings" cargo doc --no-deps= | Build API documentation |
-| =mdbook build docs= | Build the user book |
+| =python3 docs/build.py= | Build the user documentation |
 | =towncrier build --draft= | Preview release notes |
 | =cog check= | Check conventional commits |
 | =cog bump --auto --dry-run= | Preview a release bump |

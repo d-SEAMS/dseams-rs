@@ -1,0 +1,84 @@
+#+TITLE: dseams
+#+OPTIONS: toc:nil num:nil
+
+=dseams= is the Rust interface to [[https://dseams.info][d-SEAMS]], a toolkit
+that classifies the molecules of a simulation frame. It labels ice and
+clathrate with CHILL and CHILL+, computes Steinhardt order parameters,
+finds primitive rings and cages, and measures planar ice fronts in brine.
+The engine itself is written in C++ and lives in
+[[https://github.com/d-SEAMS/seams-core][seams-core]]. It is reached through
+its C API, =libseams=.
+
+Two crates make up the Rust side:
+
+| Crate        | Library name | Use it for                                                                          |
+|--------------+--------------+-------------------------------------------------------------------------------------|
+| =dseams=     | =seams=      | Analysing frames. Owned handles, options structs, iterators and =Result= errors.    |
+| =dseams-sys= | =seams_sys=  | The raw C declarations. Most programs never name it.                                |
+
+The crates.io name =seams= belongs to an unrelated project, so the packages
+are =dseams= and =dseams-sys=. Code still says =use seams::System=.
+
+* A first result
+
+Add the crate with a bundled copy of the engine, then classify a cubic
+ice cell:
+
+#+begin_src bash
+cargo add dseams --features bundled
+#+end_src
+
+#+begin_src rust
+use seams::{ChillOptions, Label, System};
+
+fn main() -> Result<(), seams::Error> {
+    let (xyz, edge) = seams::diamond8();
+    let mut frame = System::new()?;
+    frame.set_ortho(&xyz, edge, edge, edge)?;
+    let ice = frame.chill_plus(&ChillOptions::default())?;
+    println!("cubic atoms: {}", ice.counts[Label::Cubic as usize]);
+    Ok(())
+}
+#+end_src
+
+#+begin_src text
+cubic atoms: 8
+#+end_src
+
+Coordinates and cutoffs are in angstroms. A cell is nine numbers in the
+LAMMPS order: the origin, the three edge lengths, then the tilts =xy=,
+=xz= and =yz=.
+
+* Where to go next
+
+| If you want to                                              | Read                                                                                        |
+|-------------------------------------------------------------+---------------------------------------------------------------------------------------------|
+| Install the crate and run your own first program            | [[file:getting-started.org][Getting started]]                                               |
+| Learn the calls by working through real frames              | [[file:user-guide/index.org][The tutorials]], starting with [[file:user-guide/ice-ih.org][ice Ih]] |
+| Link an existing =libseams= instead of the bundled copy     | [[file:user-guide/link.org][Link libseams]]                                                 |
+| Load a trajectory from disk                                 | [[file:user-guide/read.org][Read a trajectory]]                                             |
+| Look up a type or a method                                  | [[file:api.org][API reference]]                                                             |
+| Build the crates from a checkout and run their tests        | [[file:development.org][Building from source]]                                              |
+
+The engine book, [[https://docs.dseams.info][docs.dseams.info]], covers the
+command-line tool, the C API and the science behind each analysis. Its
+[[https://docs.dseams.info/stable/rust.html][Rust page]] points back here.
+
+* Citing d-SEAMS
+
+If you use d-SEAMS in published work, cite the 2020 article: R. Goswami,
+A. Goswami and J. K. Singh, "d-SEAMS: Deferred Structural Elucidation
+Analysis for Molecular Simulations", /Journal of Chemical Information and
+Modeling/ 60 (4), 2169-2177,
+[[https://doi.org/10.1021/acs.jcim.0c00031][doi:10.1021/acs.jcim.0c00031]].
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 2
+   :hidden:
+
+   getting-started
+   user-guide/index
+   api
+   development
+#+end_export

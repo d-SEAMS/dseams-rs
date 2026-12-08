@@ -1,40 +1,32 @@
-# Tutorial: brine
+#+TITLE: Tutorial: brine
+#+OPTIONS: toc:nil num:nil
 
-When salt water freezes, the growing ice rejects the ions. The brine
-analysis measures that on a planar front. Given which atoms are ice, it
-finds where the ice starts and stops along one axis, the ion content of the
-ice and the liquid, and the pockets of liquid trapped inside the crystal.
+When salt water freezes, the growing ice rejects the ions. The brine analysis measures that on a planar front. Given which atoms are ice, it finds where the ice starts and stops along one axis, the ion content of the ice and the liquid, and the pockets of liquid trapped inside the crystal.
 
-<iframe title="The brine front" src="https://odysee.com/$/embed/dseams-brine:124a3a7fa52cdf7aff34ac00cfba6068e240a947" width="960" height="540" allowfullscreen></iframe>
+#+begin_export rst
+.. raw:: html
 
-The recording shows the NaCl front from a simulation. This page builds a
-slab with the same layout, so the program needs no data files.
+   <iframe title="The brine front" src="https://odysee.com/$/embed/dseams-brine:124a3a7fa52cdf7aff34ac00cfba6068e240a947" width="960" height="540" allowfullscreen></iframe>
+#+end_export
 
-## The input
+The recording shows the NaCl front from a simulation. This page builds a slab with the same layout, so the program needs no data files.
 
-`System::brine` takes one integer per atom, nonzero when that atom is ice,
-and a `BrineOptions`:
+* The input
+=System::brine= takes one integer per atom, nonzero when that atom is ice, and a =BrineOptions=:
 
-| Field | Meaning |
-| --- | --- |
-| `water_type` | The atom type of water, or `0` for any |
-| `ion_type` | The atom type of the ions, or `0` for none |
-| `bins` | Bins along the axis, with `0` meaning 20 |
-| `axis` | The front axis, `Axis::Z` by default |
+| Field        | Meaning                                    |
+|--------------+--------------------------------------------|
+| =water_type= | The atom type of water, or =0= for any     |
+| =ion_type=   | The atom type of the ions, or =0= for none |
+| =bins=       | Bins along the axis, with =0= meaning 20   |
+| =axis=       | The front axis, =Axis::Z= by default       |
 
-The slice must have one entry for every atom in the frame, ions included.
-The usual source of the ice flags is CHILL+: an atom is ice when its label
-is cubic, hexagonal, reclassified cubic or reclassified hexagonal.
+The slice must have one entry for every atom in the frame, ions included. The usual source of the ice flags is CHILL+: an atom is ice when its label is cubic, hexagonal, reclassified cubic or reclassified hexagonal.
 
-## A slab with ions in the liquid
+* A slab with ions in the liquid
+The program below builds the slab from the [[file:interface.org][interface tutorial]]: four ordered layers and four displaced layers. In the displaced half, every twelfth atom becomes an ion of type 2, and all other atoms are water of type 1. CHILL+ runs on the water only, through =species: 1=, and the result becomes the ice flags.
 
-The program below builds the slab from the [interface tutorial](interface.md):
-four ordered layers and four displaced layers. In the displaced half, every
-twelfth atom becomes an ion of type 2, and all other atoms are water of
-type 1. CHILL+ runs on the water only, through `species: 1`, and the result
-becomes the ice flags.
-
-```rust
+#+begin_src rust
 use seams::{Axis, BrineOptions, ChillOptions, Label, System};
 
 const LAYERS: usize = 8;
@@ -136,9 +128,9 @@ fn main() -> Result<(), seams::Error> {
     }
     Ok(())
 }
-```
+#+end_src
 
-```text
+#+begin_src text
 ice from 1.6 to 23.2 angstroms, 21.7 thick
 molality in ice 0.00, in liquid 2.46 mol/kg
 rejection coefficient 0.00
@@ -160,30 +152,20 @@ z (angstroms)  molality  ice fraction
          42.9      0.96          0.00
          46.0      4.34          0.00
          49.2      1.03          0.00
-```
+#+end_src
 
-## Reading the four reports
+* Reading the four reports
+=Brine= owns the analysis and frees it when dropped. It has four queries.
 
-`Brine` owns the analysis and frees it when dropped. It has four queries.
+| Method      | Returns                                                                                                                                                    |
+|-------------+------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| =fronts=    | =BrineFronts=: =enter= and =exit= positions and the =thickness= between them, in angstroms, and =found=, which is true when both crossings exist           |
+| =rejection= | =Rejection=: the molality of the bulk ice and of the bulk liquid in mol/kg, their ratio =k=, and =defined=, which is false when the ratio cannot be formed |
+| =profile=   | =BrineProfile=: bin centres in angstroms, molality in mol/kg and a dimensionless ice fraction, one entry per bin                                           |
+| =pockets=   | =Pockets=: the number of liquid pockets inside the ice, not counting the liquid reservoir, and the number of waters in that reservoir                      |
 
-| Method | Returns |
-| --- | --- |
-| `fronts` | `BrineFronts`: `enter` and `exit` positions and the `thickness` between them, in angstroms, and `found`, which is true when both crossings exist |
-| `rejection` | `Rejection`: the molality of the bulk ice and of the bulk liquid in mol/kg, their ratio `k`, and `defined`, which is false when the ratio cannot be formed |
-| `profile` | `BrineProfile`: bin centres in angstroms, molality in mol/kg and a dimensionless ice fraction, one entry per bin |
-| `pockets` | `Pockets`: the number of liquid pockets inside the ice, not counting the liquid reservoir, and the number of waters in that reservoir |
+In the output above the ice fraction is 1 through the ordered half and falls to 0 at the upper front. The box is periodic along z, so the ice also has a lower face near the bottom of the box, which is why the first bin is only half ice. The two crossings are reported at 1.6 and 23.2 angstroms. The molality is zero in the ice and between 0.7 and 4.3 mol/kg in the liquid bins. The rejection coefficient =k= is 0 because no ion sits in the ice. A real freezing front has a =k= above zero and below one.
 
-In the output above the ice fraction is 1 through the ordered half and
-falls to 0 at the upper front. The box is periodic along z, so the ice also
-has a lower face near the bottom of the box, which is why the first bin is
-only half ice. The two crossings are reported at 1.6 and 23.2 angstroms.
-The molality is zero in the ice and between 0.7 and 4.3 mol/kg in the
-liquid bins. The rejection coefficient `k` is 0 because no ion sits in the
-ice. A real freezing front has a `k` above zero and below one.
+The ions here are a pattern, not a salt concentration. The molality that =brine= reports is the amount of ion against the mass of water in each region.
 
-The ions here are a pattern, not a salt concentration. The molality that
-`brine` reports is the amount of ion against the mass of water in each
-region.
-
-The NaCl frame, the slab table and the water census of that frame are in
-the engine tutorial [Brine and NaCl](https://docs.dseams.info/tutorials/brine.html).
+The NaCl frame, the slab table and the water census of that frame are in the engine tutorial [[https://docs.dseams.info/tutorials/brine.html][Brine and NaCl]].
