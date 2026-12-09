@@ -38,12 +38,12 @@ with no library path to set.
 
 Build and install the engine from its repository. This uses the tag
 # [[[cog import dseams_version as v; cog.outl(f'=v{v.VERSION}=, the release that =dseams= {v.VERSION} is built against:')]]]
-=v2.16.3=, the release that =dseams= 2.16.3 is built against:
+=v2.16.4=, the release that =dseams= 2.16.4 is built against:
 # [[[end]]]
 
 # [[[cog import dseams_version as v; cog.outl(f'#+begin_src bash\ngit clone --branch v{v.VERSION} https://github.com/d-SEAMS/seams-core\n#+end_src')]]]
 #+begin_src bash
-git clone --branch v2.16.3 https://github.com/d-SEAMS/seams-core
+git clone --branch v2.16.4 https://github.com/d-SEAMS/seams-core
 #+end_src
 # [[[end]]]
 
@@ -107,7 +107,7 @@ fn main() {
 
 # [[[cog import dseams_version as v; cog.outl(f'#+begin_src text\nlibseams {v.VERSION} (ABI 1)\n#+end_src')]]]
 #+begin_src text
-libseams 2.16.3 (ABI 1)
+libseams 2.16.4 (ABI 1)
 #+end_src
 # [[[end]]]
 

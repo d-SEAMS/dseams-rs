@@ -4,7 +4,7 @@ resolver = "2"
 
 [workspace.package]
 # [[[cog import dseams_version as v; cog.outl(f'version = "{v.VERSION}"')]]]
-version = "2.16.3"
+version = "2.16.4"
 # [[[end]]]
 edition = "2021"
 rust-version = "1.85"
@@ -19,5 +19,5 @@ repository = "https://github.com/d-SEAMS/dseams-rs"
 # The version requirement is what crates.io records; the path only applies
 # inside this workspace.
 # [[[cog import dseams_version as v; cog.outl(f'dseams-sys = {{ version = "={v.VERSION}", path = "dseams-sys" }}')]]]
-dseams-sys = { version = "=2.16.3", path = "dseams-sys" }
+dseams-sys = { version = "=2.16.4", path = "dseams-sys" }
 # [[[end]]]
