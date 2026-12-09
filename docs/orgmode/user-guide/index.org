@@ -1,0 +1,68 @@
+#+TITLE: User guide
+#+OPTIONS: toc:nil num:nil
+
+The tutorials each take one analysis from a frame to a number you can
+check. Every program on these pages is complete. Copy it into a project
+that depends on =dseams=, as set up in [[file:../getting-started.org][Getting started]],
+and it runs as shown.
+
+Some tutorials read a LAMMPS dump from disk. The pages show how to
+fetch each file into the directory where you run =cargo run=. The two
+ice fixtures also ship in the =dseams= source:
+
+#+begin_src bash
+base=https://raw.githubusercontent.com/d-SEAMS/dseams-rs/v2.14.1/dseams/tests/data
+curl -fsSLO "$base/ice1h.lammpstrj"
+curl -fsSLO "$base/genice_sI.lammpstrj"
+#+end_src
+
+=ice1h.lammpstrj= is 128 oxygen atoms of proton-disordered ice Ih.
+=genice_sI.lammpstrj= is the 46-oxygen framework of one sI clathrate cell.
+The three slab tutorials build their frames in code and need no files.
+
+* Tutorials
+
+- [[file:ice-ih.org][Ice Ih]] reads the 128-molecule cell and reports pairs, rings and CHILL+ labels.
+- [[file:bulk-ice.org][Bulk ice]] tells cubic ice, hexagonal ice and sI clathrate apart.
+- [[file:cages.org][Cages]] scores hexagonal and double-diamond cage membership and counts cages by ring signature.
+- [[file:rings.org][Rings]] counts primitive rings and reads their atoms.
+- [[file:hydrogen-bonds.org][Hydrogen bonds]] counts bonded water pairs and checks the distance criterion.
+- [[file:radial-structure.org][Radial distribution]] measures the first coordination shell in a two-species periodic cell.
+- [[file:voronoi.org][Periodic Voronoi geometry]] measures cells and identifies faces that touch a periodic image.
+- [[file:interface.org][An ice-water interface]] labels a slab layer by layer.
+- [[file:brine.org][Brine]] locates the ice fronts of a slab and the ion content on each side.
+- [[file:nucleation.org][Nucleation]] follows q6-bar and CHILL+ counts as a crystal grows.
+
+* How-to
+
+- [[file:link.org][Link libseams]] covers the bundled engine, a =libseams= you built, and pkg-config.
+- [[file:read.org][Read a trajectory]] shows the four ways to fill a frame.
+- [[file:errors.org][Handle errors]] explains =Error=, =Status= and handle ownership.
+
+The engine book has the same science with the =seams= command and full
+trajectories. Start at [[https://docs.dseams.info][docs.dseams.info]].
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 2
+   :caption: Tutorials
+
+   ice-ih
+   bulk-ice
+   cages
+   rings
+   hydrogen-bonds
+   radial-structure
+   voronoi
+   interface
+   brine
+   nucleation
+
+.. toctree::
+   :maxdepth: 2
+   :caption: How-to
+
+   link
+   read
+   errors
+#+end_export

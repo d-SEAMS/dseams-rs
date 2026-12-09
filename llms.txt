@@ -21,9 +21,9 @@ The published pages are on docs.rs for each crate.
 - [README](https://github.com/d-SEAMS/dseams-rs/blob/main/README.md): Install, how libseams is found, documentation links.
 - [Book](https://rust.dseams.info/): Getting started, tutorials, how-to pages, the API reference, and building from source.
 - [Full book bundle](https://rust.dseams.info/llms-full.txt): Single-file concatenation of this index, README, and every book chapter for offline reading and single-context ingestion.
-- [Getting started](https://github.com/d-SEAMS/dseams-rs/blob/main/docs/src/getting-started.md): Install, create a project, classify the eight-atom cell.
-- [Ice Ih tutorial](https://github.com/d-SEAMS/dseams-rs/blob/main/docs/src/user-guide/ice-ih.md): The ice Ih census every d-SEAMS language front prints, in Rust.
-- [Link libseams](https://github.com/d-SEAMS/dseams-rs/blob/main/docs/src/user-guide/link.md): The bundled feature, `SEAMS_LIBDIR` and pkg-config.
+- [Getting started](https://github.com/d-SEAMS/dseams-rs/blob/main/docs/orgmode/getting-started.org): Install, create a project, classify the eight-atom cell.
+- [Ice Ih tutorial](https://github.com/d-SEAMS/dseams-rs/blob/main/docs/orgmode/user-guide/ice-ih.org): The ice Ih census every d-SEAMS language front prints, in Rust.
+- [Link libseams](https://github.com/d-SEAMS/dseams-rs/blob/main/docs/orgmode/user-guide/link.org): The bundled feature, `SEAMS_LIBDIR` and pkg-config.
 - [dseams-sys README](https://github.com/d-SEAMS/dseams-rs/blob/main/dseams-sys/README.md): Link order, the `bundled` feature, licenses of the bundled Eigen.
 - [CHANGELOG](https://github.com/d-SEAMS/dseams-rs/blob/main/CHANGELOG.md): Released changes.
 

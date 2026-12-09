@@ -18,8 +18,9 @@ towncrier build --draft
 
 ** Tools
 
-Install Rust 1.85 or newer, a C++20 compiler with OpenMP, Python 3, mdBook
-0.5.4, towncrier, cogapp and cocogitto 7 or newer. =cog= must be
+Install Rust 1.85 or newer, a C++20 compiler with OpenMP, Python 3, Sphinx
+(with Shibuya and sphinx-copybutton), Emacs with =ox-rst= (or pandoc),
+towncrier, cogapp and cocogitto 7 or newer. =cog= must be
 cocogitto; the =cogapp= Python package is invoked as =python3 -m cogapp=.
 
 ** Clean-clone validation
@@ -40,7 +41,7 @@ cargo clippy --features bundled --all-targets -- -D warnings
 cargo test --features bundled -- --test-threads=1
 cargo test --features bundled --examples -- --test-threads=1
 RUSTDOCFLAGS="-D warnings" cargo doc --features bundled --no-deps
-mdbook build docs
+python3 docs/build.py
 
 python3 -m cogapp --check -I ci/version \
   $(awk 'NF && $1 !~ /^#/' ci/version/files.txt)

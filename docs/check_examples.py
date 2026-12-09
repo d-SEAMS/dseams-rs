@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Copyright (c) d-SEAMS developers
-"""Compile and run every Rust example in the book and the READMEs.
+"""Compile and run every Rust example in the Org-mode docs and the READMEs.
 
-Each fenced `rust` block is a complete program with a `main`. It becomes a
+Each `rust` block is a complete program with a `main`. It becomes a
 binary of a scratch crate that depends on `dseams` and `dseams-sys`, runs in
 a directory that holds the two shipped dumps, and must exit with status 0.
 A `text` block that directly follows a `rust` block is that program's
@@ -26,14 +26,23 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+ORG_SOURCES = [
+    path
+    for path in sorted((ROOT / "docs" / "orgmode").rglob("*.org"))
+    if not (path.relative_to(ROOT / "docs" / "orgmode").parts[:1] == ("contributing",))
+]
 SOURCES = [
     ROOT / "README.md",
     ROOT / "dseams" / "README.md",
     ROOT / "dseams-sys" / "README.md",
-    *sorted((ROOT / "docs" / "src").rglob("*.md")),
+    *ORG_SOURCES,
 ]
 DATA = ROOT / "dseams" / "tests" / "data"
-FENCE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.S | re.M)
+MD_FENCE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.S | re.M)
+ORG_SRC = re.compile(
+    r"^[ \t]*#\+begin_src[ \t]+([^\n]*)\n(.*?)^[ \t]*#\+end_src[ \t]*$",
+    re.S | re.M | re.I,
+)
 
 
 def fail(message):
@@ -41,18 +50,37 @@ def fail(message):
     raise SystemExit(1)
 
 
+def _between_is_empty(between: str, is_org: bool) -> bool:
+    for line in between.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if is_org and stripped.startswith("#"):
+            continue
+        return False
+    return True
+
+
 def blocks(path):
     """Yield (line, program, expected stdout or None) for each rust block."""
     text = path.read_text(encoding="utf-8")
-    found = list(FENCE.finditer(text))
+    is_org = path.suffix == ".org"
+    pattern = ORG_SRC if is_org else MD_FENCE
+    found = list(pattern.finditer(text))
     for index, match in enumerate(found):
-        if match.group(1).strip() != "rust":
+        lang = match.group(1).strip().split()[0].lower() if match.group(1).strip() else ""
+        if lang != "rust":
             continue
         expected = None
         if index + 1 < len(found):
             following = found[index + 1]
+            follow_lang = (
+                following.group(1).strip().split()[0].lower()
+                if following.group(1).strip()
+                else ""
+            )
             between = text[match.end() : following.start()]
-            if following.group(1).strip() == "text" and not between.strip():
+            if follow_lang == "text" and _between_is_empty(between, is_org):
                 expected = following.group(2)
         line = text.count("\n", 0, match.start()) + 2
         yield line, match.group(2), expected

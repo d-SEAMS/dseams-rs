@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) d-SEAMS developers
-"""Check the built book: recordings, internal links, engine links."""
+"""Check the built documentation: recordings, internal links, engine links."""
 
 import importlib.util
 import re
@@ -10,9 +10,9 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "docs" / "src"
+SRC = ROOT / "docs" / "orgmode"
 
-# Page, relative to the book output, and the player that belongs on it.
+# Page, relative to the HTML output, and the player that belongs on it.
 PLAYERS = {
     "getting-started.html": "https://odysee.com/$/embed/dseams-rust:687055b1ac9dfe7596006cb4f2fa466de9492ca5",
     "user-guide/ice-ih.html": "https://odysee.com/$/embed/dseams-rust:687055b1ac9dfe7596006cb4f2fa466de9492ca5",
@@ -42,31 +42,26 @@ def fail(message):
     raise SystemExit(1)
 
 
-def chapter_html(md_rel):
-    """mdBook's HTML name for a SUMMARY path."""
-    path = Path(md_rel)
-    if path.name == "index.md":
-        return path.with_name("index.html") if path.parent.as_posix() not in {".", ""} else Path("index.html")
-    if path.name == "README.md":
-        return path.with_suffix(".html")
-    return path.with_suffix(".html")
+def book_org_files():
+    files = []
+    for path in sorted(SRC.rglob("*.org")):
+        rel = path.relative_to(SRC)
+        if rel.parts and rel.parts[0] == "contributing":
+            continue
+        files.append(path)
+    return files
 
 
 def summary_pages():
     pages = []
-    for line in (SRC / "SUMMARY.md").read_text(encoding="utf-8").splitlines():
-        found = re.search(r"\(([^)]+\.md)\)", line)
-        if not found:
-            continue
-        rel = found.group(1)
-        if not (SRC / rel).is_file():
-            fail(f"SUMMARY links missing source {rel}")
-        pages.append(chapter_html(rel).as_posix())
+    for path in book_org_files():
+        rel = path.relative_to(SRC).with_suffix(".html").as_posix()
+        pages.append(rel)
     return pages
 
 
 def check_sources():
-    for path in SRC.rglob("*.md"):
+    for path in book_org_files():
         text = path.read_text(encoding="utf-8")
         for word in FORBIDDEN:
             if word in text:
@@ -125,13 +120,7 @@ def check_links(book, html_path, text):
 
 
 def repository_path(href):
-    """Return ("blob" or "tree", repo-relative path) for a link into this checkout.
-
-    A fragment is ignored, including a heading on a Markdown file: links
-    inside the book ignore fragments too. The git ref is not looked up.
-    The working tree is the revision the book was built from, and GitHub's
-    blob pages answer this check with 503.
-    """
+    """Return ("blob" or "tree", repo-relative path) for a link into this checkout."""
     parts = urllib.parse.urlsplit(href)
     if parts.scheme != "https" or parts.netloc != "github.com":
         return None
@@ -149,18 +138,9 @@ def repository_path(href):
 
 
 def repository_parts(rel):
-    """POSIX segments of an unquoted repo path, or None when it is unsafe.
-
-    GitHub URL paths are POSIX. PurePosixPath drops empty and '.' segments,
-    and Path() on Windows treats ':' as a drive and '\\' as a separator.
-    A drive-relative name such as 'D:AGENTS.md' is then not absolute and
-    has no '..' segment, so the host check can accept a path that is not
-    in the checkout. Reject those shapes before joining.
-    """
+    """POSIX segments of an unquoted repo path, or None when it is unsafe."""
     posix = PurePosixPath(rel)
     raw = tuple(rel.split("/"))
-    # Parts drop '' and '.'. A mismatch means the joined path would not be
-    # the URL path, so reject it before joinpath.
     if posix.is_absolute() or posix.parts != raw:
         return None
     for part in posix.parts:
@@ -170,12 +150,7 @@ def repository_parts(rel):
 
 
 def check_repository_link(href):
-    """Check a blob or tree link into this repository against the checkout.
-
-    Returns False when href is not such a link, so the caller fetches it.
-    Returns True when the path is present: a file for a blob, a directory
-    for a tree. Exits when that path is missing.
-    """
+    """Check a blob or tree link into this repository against the checkout."""
     found = repository_path(href)
     if found is None:
         return False

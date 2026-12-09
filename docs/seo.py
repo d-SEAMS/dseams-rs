@@ -151,9 +151,9 @@ def publish_llms(root):
             "<!-- source: README.md -->\n\n"
             + readme.read_text(encoding="utf-8").strip()
         )
-    docs_src = REPO_ROOT / "docs" / "src"
+    docs_src = REPO_ROOT / "docs" / "orgmode"
     if docs_src.is_dir():
-        for page in sorted(docs_src.rglob("*.md")):
+        for page in sorted(docs_src.rglob("*.org")):
             rel = page.relative_to(REPO_ROOT).as_posix()
             sections.append(
                 f"<!-- source: {rel} -->\n\n"
@@ -242,7 +242,7 @@ def apply(root, base_url):
         "\n"
         f"Sitemap: {sitemap_url}\n"
         "\n"
-        f"# Markdown index: {llms_url}\n"
+        f"# Documentation index: {llms_url}\n"
         f"# Full documentation: {llms_full_url}\n",
         encoding="utf-8",
     )

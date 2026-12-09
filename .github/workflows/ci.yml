@@ -184,16 +184,14 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      - name: Install mdBook 0.5.4
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install documentation toolchain
         run: |
-          # A run-specific URL keeps the signed download redirect fresh.
-          curl -fsSL --retry 3 --retry-all-errors -o mdbook.tar.gz \
-            "https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz?dseams_ci=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          echo "3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7  mdbook.tar.gz" | sha256sum -c -
-          mkdir -p "$HOME/.local/bin"
-          tar -xzf mdbook.tar.gz -C "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/mdbook" --version
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc
+          python -m pip install "sphinx>=8" "shibuya" "sphinx-copybutton"
       - name: Rustdoc coverage
         env:
           DOCS_RS: "1"
@@ -201,12 +199,12 @@ jobs:
         run: |
           cargo doc --locked --no-deps --workspace
           python3 docs/check_rustdoc.py target/doc
-      # The rustdoc pages go under api/ so the book's API page can link them.
+      # The rustdoc pages go under api/ so the documentation's API page can link them.
       # rustdoc's help and settings pages link api/index.html, which a
       # stable workspace build does not write.
-      - name: Build the book and check links
+      - name: Build the documentation and check links
         run: |
-          mdbook build docs
+          python3 docs/build.py --output docs/book
           cp -r target/doc docs/book/api
           cp docs/rustdoc-index.html docs/book/api/index.html
           python3 docs/seo.py apply docs/book
