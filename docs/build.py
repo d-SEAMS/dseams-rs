@@ -17,7 +17,35 @@ DOCS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = DOCS_DIR.parent
 ORG_DIR = DOCS_DIR / "orgmode"
 
-LINK_RE = re.compile(r"`([^`<]+?)\s*<([^>]+\.(?:org|rst)(?:#[^>]*)?)>`_")
+LINK_RE = re.compile(r"`([^`<]+?)\s*<([^>]+\.(?:org|rst)(?:#[^>]*)?)>`__?")
+CODE_LINK_RE = re.compile(r"```([^`<]+?)``\s*<([^>]+)>`__?")
+FILE_DIRECTIVE_RE = re.compile(r"^(\s*\.\.\s+(?:figure|image)::\s+)file://(/[^\s]+)", re.M)
+
+
+def _fix_raw_block_spacing(text: str) -> str:
+    """Ensure a blank line terminates indented .. raw:: blocks emitted by pandoc."""
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    in_raw = False
+    saw_body = False
+    for line in lines:
+        if in_raw:
+            if line.strip() == "":
+                out.append(line)
+                continue
+            if line.startswith(" "):
+                saw_body = True
+                out.append(line)
+                continue
+            if saw_body and out and out[-1].strip() != "":
+                out.append("\n")
+            in_raw = False
+            saw_body = False
+        if line.startswith(".. raw::"):
+            in_raw = True
+            saw_body = False
+        out.append(line)
+    return "".join(out)
 
 
 def _book_org_files() -> list[Path]:
@@ -47,9 +75,13 @@ def _rewrite_rst_links(rst_path: Path, rel_org: Path) -> None:
             resolved = resolved[2:]
         return f":doc:`{label} </{resolved}>`"
 
-    updated = LINK_RE.sub(repl, text)
+    after_raw = _fix_raw_block_spacing(text)
+    after_fig = FILE_DIRECTIVE_RE.sub(r"\1\2", after_raw)
+    after_code_links = CODE_LINK_RE.sub(r"`\1 <\2>`__", after_fig)
+    after_links = LINK_RE.sub(repl, after_code_links)
+    changed_inline = after_links != after_fig
+    updated = _realign_grid_tables(after_links) if changed_inline else after_links
     if updated != text:
-        updated = _realign_grid_tables(updated)
         rst_path.write_text(updated, encoding="utf-8")
 
 
@@ -103,6 +135,28 @@ def _realign_grid_tables(text: str) -> str:
     return "".join(out)
 
 
+def _ensure_rst_title(org_file: Path, rst_file: Path) -> None:
+    """Ensure pandoc-converted RST preserves the Org #+TITLE as a top-level heading."""
+    title = None
+    for line in org_file.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\s*#\+TITLE:\s*(.+?)\s*$", line, re.IGNORECASE)
+        if m:
+            title = m.group(1).strip()
+            break
+    if not title:
+        return
+    body = rst_file.read_text(encoding="utf-8")
+    first_nonempty = [ln for ln in body.splitlines() if ln.strip()][:2]
+    if (
+        len(first_nonempty) >= 2
+        and set(first_nonempty[1]) <= set("=-~^#*+\"'`")
+        and len(first_nonempty[1]) >= len(first_nonempty[0])
+    ):
+        return
+    bar = "=" * len(title)
+    rst_file.write_text(f"{bar}\n{title}\n{bar}\n\n{body}", encoding="utf-8")
+
+
 def export_org_to_rst(rst_dir: Path) -> None:
     """Export docs/orgmode/**/*.org (excluding contributing/) to rst_dir."""
     rst_dir.mkdir(parents=True, exist_ok=True)
@@ -139,6 +193,7 @@ def export_org_to_rst(rst_dir: Path) -> None:
                 [pandoc, "--from=org", "--to=rst", "--wrap=none", str(org_file), "-o", str(out_file)],
                 check=True,
             )
+            _ensure_rst_title(org_file, out_file)
 
     for org_file in org_files:
         rel = org_file.relative_to(ORG_DIR)
