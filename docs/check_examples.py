@@ -83,7 +83,10 @@ def blocks(path):
             if follow_lang == "text" and _between_is_empty(between, is_org):
                 expected = following.group(2)
         line = text.count("\n", 0, match.start()) + 2
-        yield line, match.group(2), expected
+        code = match.group(2)
+        if is_org:
+            code = re.sub(r"^([ \t]*),(?=\*|#\+|,#)", r"\1", code, flags=re.M)
+        yield line, code, expected
 
 
 def collect():
