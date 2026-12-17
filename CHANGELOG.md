@@ -11,6 +11,12 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.2] - 2026-12-17
+
+
+No significant changes.
+
+
 ## [2.16.4] - 2026-12-08
 
 ### Changed
