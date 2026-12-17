@@ -13,14 +13,16 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 ## [2.18.4] - 2026-12-17
 
+### Changed
 
-No significant changes.
+- Pin `seams-core` v2.18.4 (with optional `rgsafemath` v0.6.0 backend and `linkcell` v0.8.6) and prefer crates.io OIDC trusted publishing over legacy tokens in the publish workflow.
 
 
 ## [2.18.2] - 2026-12-17
 
+### Changed
 
-No significant changes.
+- Pin `seams-core` v2.18.2 (optional `rgsafemath` v0.5.3 compensated/Ozaki-II/reproducible backend, `linkcell` v0.8.6), update bundled `dseams-sys` C ABI and sources, and harmonize TurtleTech repository standards.
 
 
 ## [2.16.4] - 2026-12-08
