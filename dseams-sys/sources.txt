@@ -15,9 +15,11 @@ src/chemfiles_io.cpp
 src/chill_plus_scheme.cpp
 src/chordless.cpp
 src/cluster.cpp
+src/coverage_stream.cpp
 src/cutoff_csr.cpp
 src/density.cpp
 src/diamond_cna.cpp
+src/eq9_cover.cpp
 src/exception_typeinfo.cpp
 src/franzblau.cpp
 src/generic.cpp
@@ -32,6 +34,8 @@ src/pntCorrespondence.cpp
 src/pore.cpp
 src/rdf.cpp
 src/ring.cpp
+src/ring_count_dense.cpp
+src/ring_count_fast.cpp
 src/seams_c_api.cpp
 src/seams_input.cpp
 src/seams_output.cpp
@@ -39,8 +43,10 @@ src/shapeMatch.cpp
 src/shell2_count.cpp
 src/shell_kernel.cpp
 src/site.cpp
+src/smooth_cage.cpp
 src/smooth_cv.cpp
 src/steinhardt_parallel.cpp
+src/structure_desc.cpp
 src/topo_bulk.cpp
 src/topo_fingerprint.cpp
 src/topo_neighbour_key.cpp

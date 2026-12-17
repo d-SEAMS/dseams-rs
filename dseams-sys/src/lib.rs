@@ -65,6 +65,10 @@ pub const SEAMS_CV_HEX_BASAL_PAIRS: c_int = 2;
 pub const SEAMS_CV_GYRATION_RG2: c_int = 3;
 pub const SEAMS_CV_GYRATION_VOLUME: c_int = 4;
 pub const SEAMS_CV_STATE: c_int = 5;
+pub const SEAMS_CV_GYRATION_E2: c_int = 6;
+pub const SEAMS_CV_PRISM_STACKS: c_int = 7;
+pub const SEAMS_CV_CAGE_LABEL: c_int = 8;
+pub const SEAMS_CV_EQUATOR_COUNT: c_int = 9;
 pub const SEAMS_HBOND_EDGE_WITH_H: c_int = 1;
 pub const SEAMS_HBOND_EDGE_WITH_GEOMETRY: c_int = 2;
 
@@ -746,6 +750,15 @@ extern "C" {
         counts: *mut c_int,
         counts_len: usize,
     ) -> c_int;
+    pub fn seams_coverage(
+        sys: *mut seams_system,
+        cutoff: f64,
+        r#type: c_int,
+        max_depth: c_int,
+        xy: *mut f64,
+        xz: *mut f64,
+        yz: *mut f64,
+    ) -> c_int;
     pub fn seams_site_table(
         sys: *mut seams_system,
         spec: *const c_char,
@@ -1050,5 +1063,17 @@ extern "C" {
         n_types: *mut usize,
         contact_counts: *mut c_int,
         contact_cap: usize,
+    ) -> c_int;
+    pub fn seams_soap_spectrum(
+        sys: *mut seams_system,
+        n_max: c_int,
+        l_max: c_int,
+        cutoff: f64,
+        sigma: f64,
+        values: *mut f64,
+        values_cap: usize,
+        jacobian: *mut f64,
+        jacobian_cap: usize,
+        dim_out: *mut usize,
     ) -> c_int;
 }
