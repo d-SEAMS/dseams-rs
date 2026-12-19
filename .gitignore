@@ -2,3 +2,5 @@
 __pycache__/
 # Written by dseams-sys/vendor.py for the bundled build and cargo package.
 /dseams-sys/vendor/
+/dseams-sys/.vendor-staging/
+/dseams-sys/.vendor-prev/

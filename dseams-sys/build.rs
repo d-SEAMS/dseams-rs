@@ -8,7 +8,8 @@
 //!    directory. `SEAMS_INCLUDE` optionally names the header directories.
 //! 2. Feature `bundled`: compile the C API from the pinned seams-core sources
 //!    in `vendor/` (or a checkout named by `SEAMS_SOURCE_DIR`).
-//! 3. Otherwise: pkg-config module `seams`, 2.14.0 or newer within major 2.
+//! 3. Otherwise: pkg-config module `seams`, this crate's minor or newer
+//!    within the same major. A patch release keeps the C interface.
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -34,8 +35,10 @@ fn main() {
         println!("cargo:rerun-if-env-changed={var}");
     }
 
-    // rustdoc does not link, and docs.rs has no libseams.
+    // rustdoc does not link, and docs.rs has no libseams. Dependents still
+    // read DEP_SEAMS_CHEMFILES and DEP_SEAMS_READCON, so publish the off state.
     if env::var_os("DOCS_RS").is_some() {
+        export_reader_features(ReaderFeatures::default());
         return;
     }
 
@@ -68,8 +71,51 @@ fn crate_version() -> (u32, u32) {
     (major, minor)
 }
 
-/// The bindings cover the 2.14 C API. A later minor release only adds
-/// functions, so any 2.x at or above 2.14 links; a different major does not.
+/// Read one `#define NAME <integer>` from a version header.
+/// Accepts a bare integer, a parenthesized integer, and a trailing comment.
+/// `NAME` must be a whole token, so `SEAMS_VERSION_MAJOR` does not match
+/// `SEAMS_VERSION_MAJOR_EXTRA`. A commented-out define is ignored, and the
+/// digits must be the whole expression: `(1+2)` is not the value 1.
+fn header_u32(text: &str, name: &str) -> Option<u32> {
+    text.lines().find_map(|line| {
+        let line = line.trim();
+        if line.starts_with("//") || line.starts_with("/*") || line.starts_with('*') {
+            return None;
+        }
+        let rest = line.strip_prefix("#define")?;
+        let rest = rest.strip_prefix(|c: char| c.is_ascii_whitespace())?;
+        let rest = rest.trim_start().strip_prefix(name)?;
+        if !(rest.starts_with(|c: char| c.is_ascii_whitespace()) || rest.starts_with('(')) {
+            return None;
+        }
+        let mut rest = rest.trim_start();
+        let mut wrapped = 0u32;
+        while let Some(inner) = rest.strip_prefix('(') {
+            wrapped += 1;
+            rest = inner.trim_start();
+        }
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(rest.len());
+        if end == 0 {
+            return None;
+        }
+        let value = rest[..end].parse().ok()?;
+        let mut after = rest[end..].trim_start();
+        for _ in 0..wrapped {
+            after = after.strip_prefix(')')?.trim_start();
+        }
+        if after.is_empty() || after.starts_with("//") || after.starts_with("/*") {
+            Some(value)
+        } else {
+            None
+        }
+    })
+}
+
+/// Same-major libseams, at least this crate's minor. A later minor only adds
+/// functions. A patch release keeps the interface, so the patch is not a floor.
+/// A different major does not link.
 fn check_header_version(include: &[PathBuf]) {
     let Some(header) = include
         .iter()
@@ -79,12 +125,7 @@ fn check_header_version(include: &[PathBuf]) {
         return;
     };
     let text = fs::read_to_string(&header).unwrap();
-    let field = |name: &str| -> Option<u32> {
-        text.lines().find_map(|line| {
-            let rest = line.trim().strip_prefix("#define ")?.strip_prefix(name)?;
-            rest.trim().parse().ok()
-        })
-    };
+    let field = |name: &str| -> Option<u32> { header_u32(&text, name) };
     let (Some(major), Some(minor)) = (field("SEAMS_VERSION_MAJOR"), field("SEAMS_VERSION_MINOR"))
     else {
         return;
@@ -117,20 +158,80 @@ fn export_rpath(dirs: &[PathBuf]) {
     println!("cargo:rpath={}", joined.to_string_lossy());
 }
 
-fn link_prebuilt(dir: &Path) -> ReaderFeatures {
-    let library = fs::read_dir(dir)
-        .unwrap_or_else(|e| panic!("SEAMS_LIBDIR={}: {e}", dir.display()))
-        .filter_map(Result::ok)
-        .find(|entry| {
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            name.starts_with("libseams.") || name == "seams.lib" || name == "seams.dll"
-        });
-    if library.is_none() {
-        panic!("SEAMS_LIBDIR={} holds no libseams", dir.display());
+/// `1`, `1.2`, `1.2.3`. Rejects empty pieces so `libseams.so.p` and
+/// `libseams.so.bak` are not shared libraries.
+fn is_numeric_version(text: &str) -> bool {
+    let mut saw_digit = false;
+    let mut dot = false;
+    for c in text.chars() {
+        if c.is_ascii_digit() {
+            saw_digit = true;
+            dot = false;
+        } else if c == '.' && !dot && saw_digit {
+            dot = true;
+        } else {
+            return false;
+        }
     }
+    saw_digit && !dot
+}
+
+fn is_shared_seams(file_name: &str) -> bool {
+    if file_name == "libseams.so"
+        || file_name == "libseams.dylib"
+        || file_name == "libseams.dll"
+        || file_name == "seams.dll"
+        || file_name == "libseams.dll.a"
+        || file_name == "seams.lib"
+        || file_name == "libseams.lib"
+    {
+        return true;
+    }
+    if let Some(rest) = file_name.strip_prefix("libseams.so.") {
+        return is_numeric_version(rest);
+    }
+    if let Some(rest) = file_name
+        .strip_prefix("libseams.")
+        .and_then(|name| name.strip_suffix(".dylib"))
+    {
+        return is_numeric_version(rest);
+    }
+    false
+}
+
+fn link_prebuilt(dir: &Path) -> ReaderFeatures {
+    let mut saw_dylib = false;
+    let mut saw_static = false;
+    for entry in fs::read_dir(dir).unwrap_or_else(|e| panic!("SEAMS_LIBDIR={}: {e}", dir.display()))
+    {
+        let Ok(entry) = entry else {
+            continue;
+        };
+        // Meson keeps objects in a directory named libseams.so.p next to the
+        // library. A directory is not something the linker can open.
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if !(kind.is_file() || kind.is_symlink()) {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if is_shared_seams(&name) {
+            saw_dylib = true;
+        } else if name == "libseams.a" {
+            saw_static = true;
+        }
+    }
+    let kind = if saw_dylib {
+        "dylib"
+    } else if saw_static {
+        "static"
+    } else {
+        panic!("SEAMS_LIBDIR={} holds no libseams", dir.display());
+    };
     println!("cargo:rustc-link-search=native={}", dir.display());
-    println!("cargo:rustc-link-lib=dylib=seams");
+    println!("cargo:rustc-link-lib={kind}=seams");
 
     let mut include: Vec<PathBuf> = match env::var_os("SEAMS_INCLUDE") {
         Some(dirs) => env::split_paths(&dirs).collect(),
@@ -162,22 +263,48 @@ fn link_prebuilt(dir: &Path) -> ReaderFeatures {
     prebuilt_reader_features(dir)
 }
 
+/// True when a pkg-config or Meson fragment turns the feature on.
+/// `NAME=0` and a bare mention in `build.ninja` do not count: Meson prints
+/// the option name for a disabled reader.
+fn define_token_enabled(text: &str, name: &str) -> bool {
+    let on = format!("-D{name}");
+    let on_one = format!("-D{name}=1");
+    let eq_one = format!("{name}=1");
+    text.lines().any(|line| {
+        let line = line.trim();
+        // A full-line comment, including a disabled flag Meson echoes, is off.
+        if line.is_empty() || line.starts_with('#') || line.starts_with("//") {
+            return false;
+        }
+        let code = match line.split_once('#') {
+            Some((code, _)) => code,
+            None => line,
+        };
+        code.split_whitespace().any(|raw| {
+            let token = raw.trim_matches(|c: char| matches!(c, '"' | '\'' | ','));
+            token == on || token == on_one || token == eq_one
+        })
+    })
+}
+
 fn prebuilt_reader_features(dir: &Path) -> ReaderFeatures {
     let mut text = String::new();
-    for candidate in [
-        dir.join("pkgconfig/seams.pc"),
-        dir.parent()
-            .unwrap_or(dir)
-            .join("meson-uninstalled/seams.pc"),
-        dir.parent().unwrap_or(dir).join("build.ninja"),
-    ] {
-        if let Ok(found) = fs::read_to_string(candidate) {
-            text.push_str(&found);
+    let parent = dir.parent().unwrap_or(dir);
+    for base in [dir, parent] {
+        for rel in [
+            "pkgconfig/seams.pc",
+            "meson-uninstalled/seams.pc",
+            "seams.pc",
+        ] {
+            if let Ok(found) = fs::read_to_string(base.join(rel)) {
+                text.push_str(&found);
+                text.push('\n');
+            }
         }
     }
     ReaderFeatures {
-        chemfiles: text.contains("SEAMS_HAS_CHEMFILES"),
-        readcon: text.contains("SEAMS_HAS_READCON"),
+        chemfiles: define_token_enabled(&text, "SEAMS_HAS_CHEMFILES"),
+        readcon: define_token_enabled(&text, "SEAMS_HAS_READCON"),
     }
 }
 
@@ -198,8 +325,17 @@ fn probe_pkg_config() -> ReaderFeatures {
     export_include(&lib.include_paths);
     export_rpath(&lib.link_paths);
     ReaderFeatures {
-        chemfiles: lib.defines.contains_key("SEAMS_HAS_CHEMFILES"),
-        readcon: lib.defines.contains_key("SEAMS_HAS_READCON"),
+        chemfiles: pkg_define_enabled(&lib, "SEAMS_HAS_CHEMFILES"),
+        readcon: pkg_define_enabled(&lib, "SEAMS_HAS_READCON"),
+    }
+}
+
+#[cfg(not(feature = "bundled"))]
+fn pkg_define_enabled(lib: &pkg_config::Library, name: &str) -> bool {
+    match lib.defines.get(name) {
+        Some(Some(value)) => value != "0",
+        Some(None) => true,
+        None => false,
     }
 }
 
@@ -274,6 +410,10 @@ fn build_bundled() -> ReaderFeatures {
     println!("cargo:rerun-if-changed={}", linkcell_error.display());
     println!("cargo:rustc-cfg=seams_bundled");
 
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("include/seams_version.h.in").display()
+    );
     let template = fs::read_to_string(root.join("include/seams_version.h.in")).unwrap();
     let header = template
         .replace("@MAJOR@", &env::var("CARGO_PKG_VERSION_MAJOR").unwrap())
@@ -367,57 +507,108 @@ fn build_bundled() -> ReaderFeatures {
     simd.flag("-mavx2").flag("-mfma").files(&avx2);
     objects.extend(simd.compile_intermediates());
     let mut wide = base();
-    wide.flag("-mavx512f")
-        .flag("-mavx512dq")
-        .flag("-mfma")
-        .files(&avx512);
+    wide.flag("-mavx512f").flag("-mavx512dq").flag("-mfma");
+    // gas emits GNU_PROPERTY_X86_ISA_1_USED. bfd ld promotes the highest
+    // USED note to ISA_1_NEEDED, and glibc then refuses a CPU without AVX-512.
+    wide.flag_if_supported("-Wa,-mx86-used-note=no");
+    wide.files(&avx512);
     objects.extend(wide.compile_intermediates());
 
     let mut lib = base();
-    lib.define("SEAMS_YLM_AVX512", "1")
-        .files(&core)
-        .file(linkcell_error)
-        .objects(&objects);
+    lib.define("SEAMS_YLM_AVX512", "1");
+    lib.flag_if_supported("-Wa,-mx86-used-note=no");
+    lib.files(&core).file(linkcell_error).objects(&objects);
     let compiler = lib.get_compiler();
     lib.compile("seams_bundled");
 
-    if compiler.is_like_clang() {
-        println!("cargo:rustc-link-lib=omp");
-    } else {
-        println!("cargo:rustc-link-lib=gomp");
-    }
-    // rustc drives the link with lld (or cc, not g++). Neither searches
-    // GCC's private directory, which is where the unversioned libstdc++
-    // and libgomp live.
-    add_cxx_lib_search(&compiler);
-    let reader_rpaths: Vec<PathBuf> = chemfiles
+    println!("cargo:rustc-link-lib={}", openmp_link_name(&compiler));
+    // rustc links with lld or cc, not g++. GCC's private dir holds libstdc++ and libgomp.
+    let mut runtime_dirs = add_cxx_lib_search(&compiler);
+    for dir in chemfiles
         .iter()
         .chain(readcon.iter())
-        .flat_map(|dependency| dependency.link_paths.iter().cloned())
-        .collect();
-    export_rpath(&reader_rpaths);
+        .flat_map(|dep| dep.link_paths.iter().cloned())
+    {
+        if !runtime_dirs.iter().any(|have| have == &dir) {
+            runtime_dirs.push(dir);
+        }
+    }
+    export_rpath(&runtime_dirs);
+    if env::var("CARGO_CFG_TARGET_ENV").ok().as_deref() != Some("msvc") {
+        for dir in &runtime_dirs {
+            println!("cargo:rustc-link-arg=-Wl,-rpath,{}", dir.display());
+        }
+    }
     export_include(&[root.join("include"), generated]);
     features
 }
 
 #[cfg(feature = "bundled")]
-fn add_cxx_lib_search(compiler: &cc::Tool) {
-    for name in ["libstdc++.so", "libc++.so", "libgomp.so", "libomp.so"] {
-        let Ok(output) = std::process::Command::new(compiler.path())
-            .arg(format!("-print-file-name={name}"))
-            .output()
-        else {
+fn add_cxx_lib_search(compiler: &cc::Tool) -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for name in [
+        "libstdc++.so",
+        "libstdc++.dylib",
+        "libc++.so",
+        "libc++.dylib",
+        "libgomp.so",
+        "libgomp.dylib",
+        "libomp.so",
+        "libomp.dylib",
+    ] {
+        let mut cmd = compiler.to_command();
+        let Ok(output) = cmd.arg(format!("-print-file-name={name}")).output() else {
             continue;
         };
         if !output.status.success() {
             continue;
         }
-        let text = String::from_utf8_lossy(&output.stdout);
-        let path = Path::new(text.trim());
-        if let Some(dir) = path.parent() {
-            if path.is_file() {
-                println!("cargo:rustc-link-search=native={}", dir.display());
+        let path = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+        if !path.is_file() {
+            continue;
+        }
+        let Some(dir) = path.parent() else {
+            continue;
+        };
+        if dir.as_os_str().is_empty() || dirs.iter().any(|have| have.as_path() == dir) {
+            continue;
+        }
+        println!("cargo:rustc-link-search=native={}", dir.display());
+        dirs.push(dir.to_path_buf());
+    }
+    dirs
+}
+
+#[cfg(feature = "bundled")]
+fn openmp_link_name(compiler: &cc::Tool) -> &'static str {
+    // Debian and Ubuntu clang drive libgomp. The driver -### line names the
+    // library actually linked; is_like_clang() does not.
+    if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("windows") {
+        let mut cmd = compiler.to_command();
+        // The probe runs on the host, so the null device follows the host OS
+        // even when the crate is cross-compiled.
+        let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
+        if let Ok(out) = cmd.args(["-fopenmp", "-###", "-x", "c++", null]).output() {
+            let text = format!(
+                "{}\n{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let has = |flag: &str| {
+                text.split_whitespace()
+                    .any(|word| word.trim_matches('"') == flag)
+            };
+            if has("-lgomp") {
+                return "gomp";
+            }
+            if has("-lomp") {
+                return "omp";
             }
         }
+    }
+    if compiler.is_like_clang() {
+        "omp"
+    } else {
+        "gomp"
     }
 }
