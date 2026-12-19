@@ -293,6 +293,8 @@ fn prebuilt_reader_features(dir: &Path) -> ReaderFeatures {
     for base in [dir, parent] {
         for rel in [
             "pkgconfig/seams.pc",
+            "meson-private/seams.pc",
+            "meson-uninstalled/seams-uninstalled.pc",
             "meson-uninstalled/seams.pc",
             "seams.pc",
         ] {
