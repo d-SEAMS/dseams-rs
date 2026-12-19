@@ -11,6 +11,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.7] - 2026-12-19
+
+### Changed
+
+- Pin `seams-core` v2.18.7 (which pins `rgsafemath` v0.7.0, replaces `long double` ring-weight accumulation with 106-bit double-double arithmetic, and disables FP contraction across ring-count, smooth-CV, and Ozaki translation units for cross-architecture bit-for-bit parity), wire `codemeta.json` into `ci/version/files.txt`, and add a fresh-subprocess CHILL+ test verifying `SEAMS_PRODUCT=ozaki-ii` with `SEAMS_SUM=repro` matches default `fp64`/`left` labels bit-for-bit.
+
+
 ## [2.18.5] - 2026-12-17
 
 
