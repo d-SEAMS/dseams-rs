@@ -67,6 +67,20 @@ jobs:
           cargo run --locked --example ice_ih -- "$core/input/traj/ice1h.lammpstrj"
           cargo doc --locked --no-deps
           python3 docs/check_examples.py
+      - name: Check linked builds on Rust 1.85 and reproducible products
+        working-directory: dseams-rs
+        env:
+          OMP_NUM_THREADS: "1"
+          SEAMS_PRODUCT: repro
+          SEAMS_SUM: repro
+        run: |
+          core="$GITHUB_WORKSPACE/seams-core"
+          export SEAMS_LIBDIR="$core/bbdir/src"
+          export SEAMS_INCLUDE="$core/include:$core/bbdir/src"
+          export SEAMS_CPP_ORACLE="$core/bbdir/bindings/binding_oracle"
+          export SEAMS_SOURCE_ROOT="$core"
+          rustup toolchain install 1.85.0 --profile minimal
+          cargo +1.85.0 test --locked -- --test-threads=1
       - name: Link through pkg-config
         working-directory: dseams-rs
         env:
@@ -175,6 +189,11 @@ jobs:
           CC: gcc
           CXX: g++
         run: cargo +1.89.0 build --features bundled --all-targets --locked
+      - name: Compare bundled compensated and reproducible products
+        working-directory: dseams-rs
+        run: |
+          SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --locked --test ice --test voronoi -- --test-threads=1
+          SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --locked --test ice --test voronoi -- --test-threads=1
 
   docs:
     name: Book and rustdoc coverage
