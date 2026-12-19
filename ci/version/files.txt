@@ -3,6 +3,7 @@
 # Check:      python3 -m cogapp --check -I ci/version $(awk 'NF && $1 !~ /^#/' ci/version/files.txt)
 Cargo.toml
 CITATION.cff
+codemeta.json
 seams-core.env
 towncrier.toml
 dseams-sys/README.md
