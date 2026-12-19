@@ -4,7 +4,7 @@
 This page takes you from an empty directory to a classified ice cell.
 
 * What you need
-- Rust 1.85 or newer.
+- Rust 1.89 or newer.
 - A C++20 compiler with OpenMP, such as GCC 11 or newer, on x86_64. The =bundled= feature compiles the engine from source, so no separate =libseams= install is needed.
 
 The =bundled= copy reads LAMMPS dumps and XYZ files. If you already have a =libseams= built with more readers (=.con= files or the chemfiles formats), link it instead. The [[file:user-guide/link.org][link how-to]] shows both routes.

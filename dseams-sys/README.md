@@ -41,7 +41,8 @@ first of these that applies:
    and the build then checks the version in `seams_version.h`.
 2. Feature `bundled`: compile the C API, the analyses behind it, and
    Eigen 3.4.0 with the `cc` crate, from sources in the package. This needs
-   a C++20 compiler with OpenMP (GCC 11 or newer) on x86_64, because the
+   Rust 1.89 for rgsafemath 0.9.0 and a C++20 compiler with OpenMP
+   (GCC 11 or newer) on x86_64, because the
    shell classifier uses AVX2. The bundled build always reads LAMMPS dumps
    and XYZ. It also enables chemfiles 0.10 and readcon-core 0.16 when their
    pkg-config modules are available.

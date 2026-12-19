@@ -22,6 +22,7 @@ cargo add dseams --features bundled
 The crate package carries the engine sources and Eigen 3.4.0, and compiles
 them with the =cc= crate. You need:
 
+- Rust 1.89 or newer for =rgsafemath-capi= 0.9.0,
 - a C++20 compiler with OpenMP (GCC 11 or newer, or a recent Clang),
 - an x86_64 machine, because the shell classifier uses AVX2.
 
@@ -33,6 +34,25 @@ optional readers out.
 
 Programs built this way link the engine statically. They run anywhere,
 with no library path to set.
+
+* Choose an arithmetic mode
+
+The bundled engine links rgsafemath 0.9.0 through Cargo. Dynamic builds
+need Rust 1.85 or newer and use the installed engine's math backend.
+Check a recent engine with =pkg-config --variable=rgsafemath_version seams=.
+An empty value can mean an older installation.
+
+The engine reads the arithmetic settings once per process. The defaults
+are =fp64= products and =left= sums. For example, to run the same program
+with compensated and reproducible operations, use two processes.
+
+#+begin_src bash
+SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo run
+SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo run
+#+end_src
+
+The second command needs a build with reproducible products and
+rgsafemath 0.7.0 or newer.
 
 * Use a libseams you built
 

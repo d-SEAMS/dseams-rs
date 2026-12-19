@@ -6,7 +6,7 @@ Use this page when you want the crates from a checkout, to read the tests, run t
 The repository holds the two crates, =dseams-sys= and =dseams=, plus this book and the examples. The engine, the C API and the command-line tool live in [[https://github.com/d-SEAMS/seams-core][seams-core]]. A new analysis starts there and is wrapped here afterwards.
 
 * Build and test with the bundled engine
-You need Rust 1.85 or newer, Python 3, and a C++20 compiler with OpenMP, as described in [[file:user-guide/link.org][Link libseams]].
+You need Rust 1.89 or newer, Python 3, and a C++20 compiler with OpenMP, as described in [[file:user-guide/link.org][Link libseams]].
 
 #+begin_src sh
 git clone https://github.com/d-SEAMS/dseams-rs

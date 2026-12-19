@@ -25,9 +25,14 @@ cargo add dseams --features bundled
 ```
 
 The `bundled` feature compiles the engine from source, so nothing else needs
-installing. It needs Rust 1.85 or newer and a C++20 compiler with OpenMP on
+installing. It needs Rust 1.89 or newer and a C++20 compiler with OpenMP on
 x86_64. It reads LAMMPS dumps and XYZ files, and uses installed chemfiles
 and readcon-core libraries when pkg-config finds them.
+
+The bundled engine uses rgsafemath 0.9.0. To use compensated products
+and sums, set `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier` before launching
+your program. Linking an installed engine without `bundled` requires
+Rust 1.85 or newer and uses the math backend of that library.
 
 ## A first result
 

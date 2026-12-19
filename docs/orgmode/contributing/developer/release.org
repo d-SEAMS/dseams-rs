@@ -18,7 +18,7 @@ towncrier build --draft
 
 ** Tools
 
-Install Rust 1.85 or newer, a C++20 compiler with OpenMP, Python 3, Sphinx
+Install Rust 1.89 or newer, a C++20 compiler with OpenMP, Python 3, Sphinx
 (with Shibuya and sphinx-copybutton), Emacs with =ox-rst= (or pandoc),
 towncrier, cogapp and cocogitto 7 or newer. =cog= must be
 cocogitto; the =cogapp= Python package is invoked as =python3 -m cogapp=.
