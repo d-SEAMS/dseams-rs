@@ -1,1 +1,0 @@
-Pin `seams-core` v2.18.8 (with `rgsafemath` v0.8.0 and `linkcell` v0.8.7) and bump the optional bundled `linkcell` crate dependency to `=0.8.7`; harden `dseams-sys/build.rs` pkg-config, `meson-private`, and `meson-uninstalled` probing, the `dseams-sys/gen_sys.py` parser, and `dseams-sys/vendor.py` archive handling.

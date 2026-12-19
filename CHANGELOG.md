@@ -11,6 +11,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.8] - 2026-12-19
+
+### Changed
+
+- Pin `seams-core` v2.18.8 (with `rgsafemath` v0.8.0 and `linkcell` v0.8.7) and bump the optional bundled `linkcell` crate dependency to `=0.8.7`; harden `dseams-sys/build.rs` pkg-config, `meson-private`, and `meson-uninstalled` probing, the `dseams-sys/gen_sys.py` parser, and `dseams-sys/vendor.py` archive handling.
+
+
 ## [2.18.7] - 2026-12-19
 
 ### Changed
