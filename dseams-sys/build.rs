@@ -410,6 +410,24 @@ fn build_bundled() -> ReaderFeatures {
     .expect("bundled libseams needs LinkCell headers and error.cpp: run vendor.py or download the LinkCell subproject");
     println!("cargo:rerun-if-changed={}", linkcell.display());
     println!("cargo:rerun-if-changed={}", linkcell_error.display());
+
+    let rgsafemath = [root.join("rgsafemath"), root.join("subprojects/rgsafemath/include")]
+        .into_iter()
+        .find(|dir| {
+            ["rgsafemath.h", "rgsafemath.hpp", "rgsafemath_version.h"]
+                .iter()
+                .all(|name| dir.join(name).is_file())
+        })
+        .expect("bundled libseams needs the rgsafemath headers: run vendor.py or download the rgsafemath subproject");
+    println!("cargo:rerun-if-changed={}", rgsafemath.display());
+    let header = fs::read_to_string(rgsafemath.join("rgsafemath_version.h"))
+        .expect("cannot read rgsafemath_version.h");
+    assert!(
+        header
+            .lines()
+            .any(|line| line.trim() == "#define RGSAFEMATH_VERSION_STRING \"0.9.0\""),
+        "the rgsafemath headers must match rgsafemath-capi 0.9.0"
+    );
     println!("cargo:rustc-cfg=seams_bundled");
 
     println!(
@@ -482,6 +500,9 @@ fn build_bundled() -> ReaderFeatures {
             .define("LINKCELL_EH_STATIC", None)
             .define("SEAMS_HAS_OPENMP", "1")
             .define("SEAMS_HAS_LINKCELL", "1")
+            .define("SEAMS_HAS_RGSAFEMATH", "1")
+            .flag_if_supported("-ffp-contract=off")
+            .include(&rgsafemath)
             .define("EIGEN_MPL2_ONLY", None)
             .include(root.join("src/include/internal"))
             .include(root.join("include"))

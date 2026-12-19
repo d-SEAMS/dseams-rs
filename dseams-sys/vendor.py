@@ -402,6 +402,31 @@ def vendor_linkcell(dest, tmp):
                 plant(dest, pathlib.PurePosixPath(path).name, src, member.size, budget)
 
 
+def vendor_rgsafemath(dest, tmp):
+    """Take the public headers and licence from the version Cargo links."""
+    packages = tomllib.loads((HERE.parent / "Cargo.lock").read_text())["package"]
+    versions = [p["version"] for p in packages if p["name"] == "rgsafemath-capi"]
+    if versions != ["0.9.0"]:
+        raise SystemExit("the rgsafemath header pin must match Cargo.lock")
+    # The published C ABI crate contains the Rust library, not its C++ headers.
+    url = f"https://codeload.github.com/OmniPotentRPC/rgsafemath/tar.gz/refs/tags/v{versions[0]}"
+    digest = "7afcd1fccfb825dc99853ccdb1ffc367c36be655adb31f9e9c373ba0fdee3b0c"
+    tarball = pathlib.Path(tmp) / "rgsafemath.tar.gz"
+    fetch(url, tarball)
+    if sha256_file(tarball) != digest:
+        raise SystemExit(f"{tarball}: rgsafemath source checksum mismatch")
+    dest.mkdir()
+    budget = [0]
+    with tarfile.open(tarball) as archive:
+        for path in ("include/rgsafemath.h", "include/rgsafemath.hpp",
+                     "include/rgsafemath_version.h", "LICENSE"):
+            member = archive.getmember(f"rgsafemath-{versions[0]}/{path}")
+            if not member.isfile() or not 0 < member.size <= MAX_FILE:
+                raise SystemExit(f"invalid rgsafemath entry {path}")
+            with archive.extractfile(member) as src:
+                plant(dest, pathlib.PurePosixPath(path).name, src, member.size, budget)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", help="seams-core git checkout holding the pinned tag")
@@ -427,6 +452,7 @@ def main(argv):
                 fetch(EIGEN_URL, tarball)
             unpack_eigen(tarball, staging / "eigen")
             vendor_linkcell(staging / "linkcell", tmp)
+            vendor_rgsafemath(staging / "rgsafemath", tmp)
         if not any(item.is_file() for item in staging.rglob("*")):
             raise SystemExit("refusing to publish an empty vendor tree")
         swap_in(staging, vendor)

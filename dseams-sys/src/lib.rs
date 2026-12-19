@@ -4,9 +4,11 @@
 
 use std::os::raw::{c_char, c_int, c_void};
 
-// The bundled C++ engine calls the Linkcell C ABI.
+// Keep the Rust libraries whose C entry points the bundled engine calls.
 #[cfg(seams_bundled)]
 use linkcell as _;
+#[cfg(seams_bundled)]
+use rgsafemath as _;
 
 pub const SEAMS_OK: c_int = 0;
 pub const SEAMS_ERR_NULL: c_int = 1;

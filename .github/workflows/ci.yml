@@ -46,7 +46,7 @@ jobs:
       - name: Build libseams and the C++ oracle
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=false
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=false -Dwith_rgsafemath=enabled
           pixi run ninja -C bbdir src/libseams.so bindings/binding_oracle
       - name: Format, lint, test
         working-directory: dseams-rs
@@ -121,6 +121,7 @@ jobs:
         run: |
           pixi run meson setup bbdir \
             -Dwith_tests=false \
+            -Dwith_rgsafemath=enabled \
             -Dwith_cli=false \
             -Dwith_chemfiles=enabled \
             -Duse_vendored_chemfiles=enabled \
@@ -147,7 +148,7 @@ jobs:
       - name: Toolchains
         run: |
           rustup toolchain install stable --profile minimal --component clippy
-          rustup toolchain install 1.85.0 --profile minimal
+          rustup toolchain install 1.89.0 --profile minimal
       - name: Vendor the pinned seams-core sources and Eigen
         working-directory: dseams-rs
         run: python3 dseams-sys/vendor.py
@@ -173,7 +174,7 @@ jobs:
         env:
           CC: gcc
           CXX: g++
-        run: cargo +1.85.0 build --features bundled --all-targets --locked
+        run: cargo +1.89.0 build --features bundled --all-targets --locked
 
   docs:
     name: Book and rustdoc coverage

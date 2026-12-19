@@ -445,9 +445,11 @@ def render(header):
         "",
         "use std::os::raw::{c_char, c_int, c_void};",
         "",
-        "// The bundled C++ engine calls the Linkcell C ABI.",
+        "// Keep the Rust libraries whose C entry points the bundled engine calls.",
         "#[cfg(seams_bundled)]",
         "use linkcell as _;",
+        "#[cfg(seams_bundled)]",
+        "use rgsafemath as _;",
         "",
     ]
     for name, value in enums_of(text):
