@@ -13,6 +13,7 @@ authors = [
   "Ruhila Goswami (ORCID 0000-0002-5443-9356)",
 ]
 homepage = "https://dseams.info"
+documentation = "https://rust.dseams.info"
 repository = "https://github.com/d-SEAMS/dseams-rs"
 
 [workspace.dependencies]

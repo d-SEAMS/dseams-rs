@@ -4,7 +4,10 @@
   "name": "dseams-rs",
   "identifier": "https://crates.io/crates/dseams",
   "description": "Rust bindings (dseams and dseams-sys) for the d-SEAMS molecular trajectory analysis engine: CHILL and CHILL+ ice classification, topological cages, primitive rings, Steinhardt order parameters, hydrogen-bond lifetimes, periodic Voronoi geometry, partial RDFs, coordination numbers, axial density profiles, and brine rejection analysis.",
-  "version": "2.16.3",
+  "_cog_version": "[[[cog import dseams_version as v; cog.outl(f'  \"version\": \"{v.VERSION}\",')]]]",
+  "version": "2.18.5",
+  "_cog_version_end": "[[[end]]]",
+  "datePublished": "2026-11-17",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/d-SEAMS/dseams-rs",
   "issueTracker": "https://github.com/d-SEAMS/dseams-rs/issues",
@@ -50,10 +53,33 @@
     "@type": "ScholarlyArticle",
     "name": "d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations",
     "identifier": "https://doi.org/10.1021/acs.jcim.0c00031",
+    "author": [
+      {
+        "@type": "Person",
+        "@id": "https://orcid.org/0000-0002-2393-8056",
+        "givenName": "Rohit",
+        "familyName": "Goswami"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://orcid.org/0000-0001-8706-2383",
+        "givenName": "Amrita",
+        "familyName": "Goswami"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://orcid.org/0000-0001-8056-2115",
+        "givenName": "Jayant K.",
+        "familyName": "Singh"
+      }
+    ],
     "isPartOf": {
       "@type": "Periodical",
       "name": "Journal of Chemical Information and Modeling"
     },
-    "datePublished": "2020"
+    "datePublished": "2020",
+    "volumeNumber": "60",
+    "issueNumber": "4",
+    "pagination": "2169-2177"
   }
 }
