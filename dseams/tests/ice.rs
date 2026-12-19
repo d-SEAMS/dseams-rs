@@ -102,3 +102,107 @@ fn cubic_ice_through_the_c_api() {
     sys.set_frame(&xyz, &tilted).unwrap();
     sys.chill_plus(&seams::ChillOptions::default()).unwrap();
 }
+
+const OZAKI_SUBPROCESS_ENV: &str = "DSEAMS_OZAKI_SUBPROCESS";
+const OZAKI_MARKER: &str = "SEAMS_CHILL_PLUS_LABELS=";
+
+fn chill_plus_probe_labels() -> Vec<i32> {
+    seams::set_num_threads(1).unwrap();
+    let (xyz, length) = diamond(2);
+    let mut sys = seams::System::new().unwrap();
+    sys.set_ortho(&xyz, length, length, length).unwrap();
+    let mut labels = sys
+        .chill_plus(&seams::ChillOptions::default())
+        .unwrap()
+        .labels;
+
+    let mut tilted = [0.0; 9];
+    tilted[3] = length;
+    tilted[4] = length;
+    tilted[5] = length;
+    tilted[6] = 0.3;
+    sys.set_frame(&xyz, &tilted).unwrap();
+    labels.extend(
+        sys.chill_plus(&seams::ChillOptions::default())
+            .unwrap()
+            .labels,
+    );
+
+    let ice1h = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/ice1h.lammpstrj");
+    sys.read(ice1h, 1, 1).unwrap();
+    labels.extend(
+        sys.chill_plus(&seams::ChillOptions::default())
+            .unwrap()
+            .labels,
+    );
+
+    let s1 = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/data/genice_sI.lammpstrj"
+    );
+    sys.read(s1, 1, 1).unwrap();
+    labels.extend(
+        sys.chill_plus(&seams::ChillOptions::default())
+            .unwrap()
+            .labels,
+    );
+
+    labels
+}
+
+fn run_chill_plus_subprocess(product: Option<&str>, sum: Option<&str>) -> Vec<i32> {
+    let exe = std::env::current_exe().unwrap();
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args([
+        "--exact",
+        "chill_plus_ozaki_ii_matches_fp64_left",
+        "--nocapture",
+        "--test-threads=1",
+    ]);
+    cmd.env(OZAKI_SUBPROCESS_ENV, "1");
+    cmd.env_remove("SEAMS_PRODUCT");
+    cmd.env_remove("SEAMS_SUM");
+    if let Some(value) = product {
+        cmd.env("SEAMS_PRODUCT", value);
+    }
+    if let Some(value) = sum {
+        cmd.env("SEAMS_SUM", value);
+    }
+    let output = cmd.output().unwrap();
+    assert!(
+        output.status.success(),
+        "subprocess failed ({:?}):\nstdout:\n{}\nstderr:\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let line = stdout
+        .lines()
+        .find_map(|line| line.split_once(OZAKI_MARKER).map(|(_, rest)| rest))
+        .unwrap_or_else(|| panic!("missing {OZAKI_MARKER} line in subprocess output:\n{stdout}"));
+    line.split(',')
+        .map(|item| item.parse::<i32>().unwrap())
+        .collect()
+}
+
+#[test]
+fn chill_plus_ozaki_ii_matches_fp64_left() {
+    if std::env::var_os(OZAKI_SUBPROCESS_ENV).is_some() {
+        let labels = chill_plus_probe_labels();
+        let encoded = labels
+            .iter()
+            .map(i32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        println!("\n{OZAKI_MARKER}{encoded}");
+        return;
+    }
+
+    let baseline = run_chill_plus_subprocess(None, None);
+    let ozaki_repro = run_chill_plus_subprocess(Some("ozaki-ii"), Some("repro"));
+    assert_eq!(baseline.len(), 64 + 64 + 128 + 46);
+    assert!(baseline[..64].iter().all(|&label| label == 0));
+    assert!(baseline[128..256].iter().all(|&label| label == 1));
+    assert_eq!(ozaki_repro, baseline);
+}
