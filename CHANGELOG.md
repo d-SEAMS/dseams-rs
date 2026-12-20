@@ -11,6 +11,15 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.19.0] - 2026-12-19
+
+### Changed
+
+- The bundled engine links rgsafemath-capi 0.9.0, with headers checked
+  against the same release. Bundled builds require Rust 1.89. Linking an
+  installed engine still supports Rust 1.85.
+
+
 ## [2.18.8] - 2026-12-19
 
 ### Changed
