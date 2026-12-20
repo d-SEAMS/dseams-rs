@@ -54,6 +54,12 @@ SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo run
 The second command needs a build with reproducible products and
 rgsafemath 0.7.0 or newer.
 
+Check =seams::version()= inside the running program to identify the
+loaded engine. A linked binary can load a different installation from
+the one that supplied the headers. For a 2.19.1 build the expected
+engine string is ="2.19.1"=. The backend version is separate. The
+bundled build uses rgsafemath 0.9.0.
+
 * Use a libseams you built
 
 Build and install the engine from its repository. This uses the tag
