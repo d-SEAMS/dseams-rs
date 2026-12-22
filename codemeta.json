@@ -5,7 +5,7 @@
   "identifier": "https://crates.io/crates/dseams",
   "description": "Rust bindings (dseams and dseams-sys) for the d-SEAMS molecular trajectory analysis engine: CHILL and CHILL+ ice classification, topological cages, primitive rings, Steinhardt order parameters, hydrogen-bond lifetimes, periodic Voronoi geometry, partial RDFs, coordination numbers, axial density profiles, and brine rejection analysis.",
   "_cog_version": "[[[cog import dseams_version as v; cog.outl(f'  \"version\": \"{v.VERSION}\",')]]]",
-  "version": "2.19.0",
+  "version": "2.20.0",
   "_cog_version_end": "[[[end]]]",
   "datePublished": "2026-11-17",
   "license": "https://spdx.org/licenses/MIT",
