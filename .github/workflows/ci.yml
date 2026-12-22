@@ -46,7 +46,7 @@ jobs:
       - name: Build libseams and the C++ oracle
         working-directory: seams-core
         run: |
-          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=false -Dwith_rgsafemath=enabled
+          pixi run meson setup bbdir -Dwith_tests=true -Dwith_cli=false
           pixi run ninja -C bbdir src/libseams.so bindings/binding_oracle
       - name: Format, lint, test
         working-directory: dseams-rs
@@ -135,7 +135,6 @@ jobs:
         run: |
           pixi run meson setup bbdir \
             -Dwith_tests=false \
-            -Dwith_rgsafemath=enabled \
             -Dwith_cli=false \
             -Dwith_chemfiles=enabled \
             -Duse_vendored_chemfiles=enabled \
