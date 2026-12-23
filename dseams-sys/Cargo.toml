@@ -36,7 +36,7 @@ name = "seams_sys"
 bundled = ["dep:cc", "dep:linkcell", "dep:rgsafemath"]
 
 [dependencies]
-linkcell = { version = "=0.8.7", optional = true }
+linkcell = { version = "=0.8.8", optional = true }
 rgsafemath = { package = "rgsafemath-capi", version = "=0.9.0", default-features = false, optional = true }
 
 [build-dependencies]
