@@ -6,7 +6,10 @@ all-features = true
 
 [advisories]
 version = 2
-ignore = []
+yanked = "deny"
+ignore = [
+    { id = "RUSTSEC-2025-0143", reason = "linkcell calls StructSchema::new only in the code generated for its own schema, with the words the schema compiler wrote." },
+]
 
 [licenses]
 version = 2
