@@ -1,0 +1,1 @@
+With the `bundled` feature of `dseams` and `dseams-sys`, `cargo deny check advisories` passes without an exception for RUSTSEC-2025-0143, because the build takes linkcell 0.9.0 with capnp 0.27 instead of linkcell 0.8.8 with capnp 0.21. linkcell calls the functions that RUSTSEC-2025-0143 names only in the code that the Cap'n Proto compiler generates for linkcell's own schema.
