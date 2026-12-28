@@ -173,7 +173,7 @@ jobs:
           CXX: g++
         run: |
           cargo +stable clippy --features bundled --all-targets --locked -- -D warnings
-          cargo +stable test --features bundled --locked --test ice --test voronoi --examples -- --test-threads=1
+          cargo +stable test --features bundled --locked --test ice --test soap --test voronoi --examples -- --test-threads=1
           cargo +stable run --features bundled --locked --example lang_tasks
           python3 docs/check_examples.py --features bundled
       - name: Rustdoc as docs.rs builds it
@@ -191,8 +191,8 @@ jobs:
       - name: Compare bundled compensated and reproducible products
         working-directory: dseams-rs
         run: |
-          SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --locked --test ice --test voronoi -- --test-threads=1
-          SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --locked --test ice --test voronoi -- --test-threads=1
+          SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --locked --test ice --test soap --test voronoi -- --test-threads=1
+          SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --locked --test ice --test soap --test voronoi -- --test-threads=1
 
   docs:
     name: Book and rustdoc coverage
