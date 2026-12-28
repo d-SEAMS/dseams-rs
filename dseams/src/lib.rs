@@ -39,6 +39,7 @@
 //!   [`Classification`] indexed by [`Label`]. They take [`ChillOptions`].
 //! - Order parameters: [`System::q4q6`], [`System::steinhardt`],
 //!   [`System::ql`] and [`System::q6bar`].
+//! - Local environments: [`System::soap`] gives power spectra as [`Soap`].
 //! - Structure: [`System::neighbours`] gives [`Neighbours`],
 //!   [`System::rings`] gives [`Rings`], and [`System::cages`] gives [`Cages`].
 //!   [`System::signature_cages`] counts closed cages by ring signature.
@@ -486,6 +487,22 @@ fn atom_count(n_coords: usize) -> Result<i32, Error> {
     i32::try_from(n_coords / 3).map_err(|_| Error::argument("too many points"))
 }
 
+/// An array of zeros whose length is the product of `extents`.
+fn zeros(extents: &[usize]) -> Result<Vec<f64>, Error> {
+    let length = extents.iter().try_fold(1usize, |n, m| n.checked_mul(*m));
+    let mut out = Vec::new();
+    match length {
+        Some(length) if out.try_reserve_exact(length).is_ok() => {
+            out.resize(length, 0.0);
+            Ok(out)
+        }
+        _ => Err(Error::from_status(
+            ffi::SEAMS_ERR_NOMEM,
+            "the result does not fit into memory".into(),
+        )),
+    }
+}
+
 /// Eight-atom cubic diamond used by the crate examples.
 ///
 /// The lattice constant is `2.75 * 4 / sqrt(3)` angstroms. The returned
@@ -734,6 +751,40 @@ impl Default for Q6BarOptions {
             cutoff: 3.5,
             species: 0,
             ice_cut: 0.36,
+        }
+    }
+}
+
+/// Knobs for SOAP power spectra.
+///
+/// ```
+/// let options = seams::SoapOptions { l_max: 6, ..Default::default() };
+/// assert_eq!(options.n_max, 4);
+/// assert!(!options.jacobian);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SoapOptions {
+    /// Number of radial functions. At least 1.
+    pub n_max: i32,
+    /// Largest degree of the spherical harmonics. At least 0.
+    pub l_max: i32,
+    /// Positive cutoff, angstroms.
+    pub cutoff: f64,
+    /// Width of the Gaussians, angstroms. Positive.
+    pub sigma: f64,
+    /// Also return the derivatives by the coordinates. The linked libseams
+    /// needs the rgdesc backend for them.
+    pub jacobian: bool,
+}
+
+impl Default for SoapOptions {
+    fn default() -> Self {
+        Self {
+            n_max: 4,
+            l_max: 4,
+            cutoff: 3.5,
+            sigma: 0.5,
+            jacobian: false,
         }
     }
 }
@@ -1400,6 +1451,35 @@ pub struct Q6Bar {
     pub median: f64,
     /// Count strictly above the cut.
     pub n_ice: i32,
+}
+
+/// SOAP power spectrum of every atom.
+///
+/// ```
+/// let (xyz, edge) = seams::diamond8();
+/// let mut system = seams::System::new()?;
+/// system.set_ortho(&xyz, edge, edge, edge)?;
+/// let soap = system.soap(&seams::SoapOptions { cutoff: 3.0, ..Default::default() })?;
+/// // Ten pairs of the four radial functions, each with the degrees 0 to 4.
+/// assert_eq!(soap.width, 50);
+/// assert_eq!(soap.values.len(), 8 * soap.width);
+/// // Every atom of the crystal has the same environment.
+/// let first = &soap.values[..soap.width];
+/// for atom in soap.values.chunks_exact(soap.width) {
+///     assert!(atom.iter().zip(first).all(|(a, b)| (a - b).abs() < 1e-9));
+/// }
+/// # Ok::<(), seams::Error>(())
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct Soap {
+    /// Entries of one atom.
+    pub width: usize,
+    /// `width` entries for each atom, one atom after another.
+    pub values: Vec<f64>,
+    /// Derivative of every entry by every coordinate. The row of an entry of
+    /// `values` holds `x`, `y` and `z` of each atom. `None` when the
+    /// derivatives were not requested.
+    pub jacobian: Option<Vec<f64>>,
 }
 
 /// Partial radial distribution.
@@ -2804,6 +2884,80 @@ impl System {
             median,
             n_ice,
         })
+    }
+
+    /// SOAP power spectrum of every atom.
+    ///
+    /// The built-in backend has `n_max` radial channels for all atom types
+    /// together. Each atom gets `n_max * (n_max + 1) / 2 * (l_max + 1)`
+    /// entries in the order `(k, k', l)`, with `k <= k'` and the degree `l`
+    /// fastest. A libseams built with rgdesc has `n_max` channels for each
+    /// atom type, other radial functions, and the derivatives. A libseams
+    /// without rgdesc refuses `jacobian` with [`Status::Argument`].
+    ///
+    /// ```
+    /// let (xyz, edge) = seams::diamond8();
+    /// let mut system = seams::System::new()?;
+    /// system.set_ortho(&xyz, edge, edge, edge)?;
+    /// let options = seams::SoapOptions { n_max: 3, l_max: 2, cutoff: 3.0, ..Default::default() };
+    /// let soap = system.soap(&options)?;
+    /// assert_eq!(soap.width, 18);
+    /// assert!(soap.jacobian.is_none());
+    /// # Ok::<(), seams::Error>(())
+    /// ```
+    pub fn soap(&mut self, options: &SoapOptions) -> Result<Soap, Error> {
+        let atoms = self.count() as usize;
+        // Without an array for the values the call only tells the width. A
+        // backend that has no derivatives refuses the empty array for them.
+        let mut empty = [0.0; 0];
+        let asked = options.jacobian.then_some(&mut empty[..]);
+        let width = self.soap_into(options, None, asked)?;
+        let mut values = zeros(&[atoms, width])?;
+        let mut jacobian = options
+            .jacobian
+            .then(|| zeros(&[atoms, width, atoms, 3]))
+            .transpose()?;
+        self.soap_into(options, Some(&mut values), jacobian.as_deref_mut())?;
+        Ok(Soap {
+            width,
+            values,
+            jacobian,
+        })
+    }
+
+    // Fill the arrays that are given and return the entries of one atom.
+    fn soap_into(
+        &mut self,
+        options: &SoapOptions,
+        values: Option<&mut [f64]>,
+        jacobian: Option<&mut [f64]>,
+    ) -> Result<usize, Error> {
+        fn parts(array: Option<&mut [f64]>) -> (*mut f64, usize) {
+            array.map_or((std::ptr::null_mut(), 0), |array| {
+                (array.as_mut_ptr(), array.len())
+            })
+        }
+        let (values, values_cap) = parts(values);
+        let (jacobian, jacobian_cap) = parts(jacobian);
+        let mut width = 0;
+        check(
+            unsafe {
+                ffi::seams_soap_spectrum(
+                    self.ptr,
+                    options.n_max,
+                    options.l_max,
+                    options.cutoff,
+                    options.sigma,
+                    values,
+                    values_cap,
+                    jacobian,
+                    jacobian_cap,
+                    &mut width,
+                )
+            },
+            self.handle(),
+        )?;
+        Ok(width)
     }
 
     /// Tessellate the selected sites of a fully periodic frame.

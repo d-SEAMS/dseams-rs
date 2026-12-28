@@ -1,10 +1,11 @@
 # dseams-rs
 
 Rust interface to [d-SEAMS](https://dseams.info). It exposes CHILL and
-CHILL+ labels, Steinhardt order, neighbour lists, rings, cages, RDF and
-coordination, hydrogen bonds, density, fingerprints, contacts, domains,
-prisms, monolayer statistics, symmetry and planar brine-front analysis.
-It reads LAMMPS and XYZ, plus CON and chemfiles formats when available.
+CHILL+ labels, Steinhardt order, SOAP power spectra, neighbour lists,
+rings, cages, RDF and coordination, hydrogen bonds, density,
+fingerprints, contacts, domains, prisms, monolayer statistics, symmetry
+and planar brine-front analysis. It reads LAMMPS and XYZ, plus CON and
+chemfiles formats when available.
 
 The C++ engine and its C API (`libseams`, header `seams.h`) live in
 [seams-core](https://github.com/d-SEAMS/seams-core). This repository holds
