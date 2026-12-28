@@ -1,10 +1,11 @@
 # dseams
 
 Safe Rust calls into [d-SEAMS](https://dseams.info): CHILL and CHILL+
-labels, Steinhardt order, neighbour lists, rings, cages, RDF and
-coordination, hydrogen bonds, density, fingerprints, contacts, domains,
-prisms, monolayer statistics, symmetry and planar brine fronts. Readers
-cover LAMMPS and XYZ, plus CON and chemfiles formats when available.
+labels, Steinhardt order, SOAP power spectra, neighbour lists, rings,
+cages, RDF and coordination, hydrogen bonds, density, fingerprints,
+contacts, domains, prisms, monolayer statistics, symmetry and planar
+brine fronts. Readers cover LAMMPS and XYZ, plus CON and chemfiles
+formats when available.
 
 The crates.io name `seams` belongs to an unrelated project, so the
 package is `dseams`. The library is still called `seams`.
