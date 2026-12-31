@@ -17,7 +17,7 @@ the two crates on top of it:
 | [`dseams-sys`](dseams-sys) | `seams_sys` | Raw FFI declarations, generated from `seams.h` |
 
 The crates.io name `seams` belongs to an unrelated project, hence the `d`.
-Code says `use seams::System`.
+Rust imports use `use seams::System`.
 
 ## Install
 
@@ -59,7 +59,7 @@ LAMMPS order: origin, edge lengths, then the tilts `xy`, `xz` and `yz`.
 
 ## Linking libseams
 
-`dseams-sys` does not run bindgen, because the declarations are checked in.
+`dseams-sys` uses checked-in declarations instead of running bindgen.
 Its build script uses the first of these that applies:
 
 1. **`SEAMS_LIBDIR`**: the directory that holds the shared `libseams`: the
@@ -67,7 +67,7 @@ Its build script uses the first of these that applies:
    install prefix. `SEAMS_INCLUDE`, a path list, optionally names the
    header directories.
 2. **Feature `bundled`**: compile the C API and Eigen 3.4.0 from the
-   engine sources that ship in the package, with the `cc` crate. It needs
+   engine sources bundled in the package, with the `cc` crate. It needs
    x86_64 and C++20 with OpenMP. Chemfiles 0.10 and readcon-core 0.16 are
    enabled when pkg-config finds them.
 3. **pkg-config**: module `seams`, at least 2.14.0 and below 3.0.0.

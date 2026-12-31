@@ -16,7 +16,7 @@ cd first-frame
 cargo add dseams --features bundled
 #+end_src
 
-The first build is the slow one, because =cargo= compiles =libseams= and its Eigen headers. Later builds reuse that work. The library is named =seams=, so the code below says =seams::System= even though the package is =dseams=.
+The first build takes longest: =cargo= compiles =libseams= and its Eigen headers. Later builds reuse that work. The library is named =seams=, so the code below says =seams::System= even though the package is =dseams=.
 
 * Classify a cell
 Replace =src/main.rs= with this program. =diamond8= returns the eight atoms of one cubic diamond cell and its edge length, which is the oxygen lattice of cubic ice. =System= holds one frame, =set_ortho= stores the atoms in a box with zero origin and no tilt, and =chill_plus= labels each atom:
@@ -57,7 +57,7 @@ Every atom is cubic. =ChillOptions::default= uses a 3.5 angstrom cutoff, the cut
 - Every fallible call returns =Result<_, seams::Error>=. The [[file:user-guide/errors.org][error how-to]] lists what can go wrong.
 
 * Watch it on ice Ih
-The recording runs the same calls on a real ice Ih frame and prints the census that the [[file:user-guide/ice-ih.org][ice Ih tutorial]] builds step by step.
+The recording runs the same calls on a real ice Ih frame and prints the census built in the [[file:user-guide/ice-ih.org][ice Ih tutorial]].
 
 #+begin_export rst
 .. raw:: html

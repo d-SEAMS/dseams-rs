@@ -24,7 +24,7 @@ them with the =cc= crate. You need:
 
 - Rust 1.89 or newer for =rgsafemath-capi= 0.9.0,
 - a C++20 compiler with OpenMP (GCC 11 or newer, or a recent Clang),
-- an x86_64 machine, because the shell classifier uses AVX2.
+- an x86_64 machine (the shell classifier uses AVX2).
 
 Set =CC= and =CXX= to choose the compiler, for example
 =CC=gcc CXX=g++ cargo build=. The bundled engine always reads LAMMPS dumps

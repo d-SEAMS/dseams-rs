@@ -8,7 +8,7 @@ and it runs as shown.
 
 Some tutorials read a LAMMPS dump from disk. The pages show how to
 fetch each file into the directory where you run =cargo run=. The two
-ice fixtures also ship in the =dseams= source:
+ice fixtures are included in the =dseams= source:
 
 #+begin_src bash
 base=https://raw.githubusercontent.com/d-SEAMS/dseams-rs/v2.14.1/dseams/tests/data

@@ -12,7 +12,7 @@ At an ice-water interface, CHILL+ should find crystal on one side, liquid on the
 The recording shows CHILL+ on a basal-plane interface from a simulation. The frame here is a stand-in, so that the program needs no data files.
 
 * The slab
-=slab= stacks eight layers of the diamond cell, each layer being one cell high with 3 by 3 cells across. The lower four layers stay on their lattice sites. In the upper four every coordinate is moved by up to one angstrom in either direction, using a small fixed-seed generator so the result is the same on every run. The displaced atoms have no tetrahedral order left, which makes them a crude liquid. This is a test pattern for the analysis, not a simulation of melting.
+=slab= stacks eight layers of the diamond cell, each layer being one cell high with 3 by 3 cells across. The lower four layers stay on their lattice sites. In the upper four every coordinate is moved by up to one angstrom in either direction, using a small fixed-seed generator so the result is the same on every run. The displaced atoms have no tetrahedral order left, which makes them a crude liquid. That slab provides a synthetic test fixture for the interface analysis.
 
 #+begin_src rust
 use seams::{ChillOptions, Label, System};
@@ -93,7 +93,7 @@ layer   ice  interfacial  other
     7     0            2     63
 #+end_src
 
-Layers 0 to 3 hold the crystal and layers 4 to 7 hold no ice at all. The two middle crystal layers, 1 and 2, are all ice. The two layers that touch the liquid are not. Layer 3 faces the displaced layers above it, and layer 0 faces layer 7 across the periodic boundary of the box, so the slab has two interfaces. Both layers lose about a quarter of their atoms to =interfacial= or to other labels, because atoms at the edge of a crystal keep only some of their tetrahedral neighbours.
+Layers 0 to 3 hold the crystal and layers 4 to 7 hold no ice at all. The two middle crystal layers, 1 and 2, are all ice. The two layers that touch the liquid are not. Layer 3 faces the displaced layers above it, and layer 0 faces layer 7 across the periodic boundary of the box, so the slab has two interfaces. Both layers lose about a quarter of their atoms to =interfacial= or to other labels, since atoms at the crystal boundary keep only part of their tetrahedral coordination.
 
 * What the call returns
 =chill_plus= returns a =Classification=:

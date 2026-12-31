@@ -81,9 +81,9 @@ solid layers  q6bar>0.36  q6bar>0.50  CHILL+ ice
            8         576         576         576
 #+end_src
 
-The slab has 576 atoms, 72 per layer. With no crystal, =q6bar= at the default cut of 0.36 still marks 79 atoms as ice, because random displacements sometimes leave a locally ordered patch. At a cut of 0.5 only 12 remain, and CHILL+ finds none. With every layer ordered, all 576 atoms pass either cut. In between, the count rises steadily as layers are added. Once a crystal is present, the 0.5 cut and CHILL+ agree to within about ten atoms, while the looser cut counts disordered atoms next to the crystal as well.
+The slab has 576 atoms, 72 per layer. With no crystal, =q6bar= at the default cut of 0.36 still marks 79 atoms as ice, since random displacements sometimes leave a locally ordered patch. At a cut of 0.5 only 12 remain, and CHILL+ finds none. With every layer ordered, all 576 atoms pass either cut. In between, the count rises steadily as layers are added. Once a crystal is present, the 0.5 cut and CHILL+ agree to within about ten atoms, while the looser cut counts disordered atoms next to the crystal as well.
 
-The cut is a threshold you choose, not a constant of nature. Look at the distribution of =values= for your own system before you fix it.
+Choose the cut threshold for your system rather than treating 0.36 as universal. Look at the distribution of =values= for your own system before you fix it.
 
 * The Q6Bar result
 =q6bar= returns a =Q6Bar= with four fields:

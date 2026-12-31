@@ -109,7 +109,7 @@ CHILL+ clathrate 46
 mean q6 0.595
 #+end_src
 
-Original CHILL labels the whole framework as liquid water, because none of its crystal patterns match. This is why CHILL+ is the right default for anything that may contain hydrates. The mean q6 of 0.595 is high, like ice, so q6 alone cannot separate the two crystals. The CHILL+ label can.
+Original CHILL labels the whole framework as liquid water: none of its crystal patterns match. CHILL+ is the right default for systems that may contain hydrates. The mean q6 of 0.595 is high, like ice, so q6 alone cannot separate the two crystals. The CHILL+ label can.
 
 * Ih or Ic, atom by atom
 CHILL+ calls both crystals ice, with different labels. =System::symmetry= goes further and compares each molecule's whole neighbour shell with the ideal hexagonal and cubic shells. It returns one code per atom: 0 for ice Ih, 1 for ice Ic, 2 for stacking disorder and -1 when the shell matches none of them. A non-positive RMSD limit selects the library's own ceiling.

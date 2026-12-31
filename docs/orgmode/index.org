@@ -51,7 +51,7 @@ LAMMPS order: the origin, the three edge lengths, then the tilts =xy=,
 
 * Where to go next
 
-| If you want to                                              | Read                                                                                        |
+| Task                                                        | Read                                                                                        |
 |-------------------------------------------------------------+---------------------------------------------------------------------------------------------|
 | Install the crate and run your own first program            | [[file:getting-started.org][Getting started]]                                               |
 | Learn the calls by working through real frames              | [[file:user-guide/index.org][The tutorials]], starting with [[file:user-guide/ice-ih.org][ice Ih]] |

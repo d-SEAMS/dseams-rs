@@ -155,7 +155,7 @@ z (angstroms)  molality  ice fraction
 #+end_src
 
 * Reading the four reports
-=Brine= owns the analysis and frees it when dropped. It has four queries.
+=Brine= stores the analysis handle and frees it on drop. It has four queries.
 
 | Method      | Returns                                                                                                                                                    |
 |-------------+------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -166,6 +166,6 @@ z (angstroms)  molality  ice fraction
 
 In the output above the ice fraction is 1 through the ordered half and falls to 0 at the upper front. The box is periodic along z, so the ice also has a lower face near the bottom of the box, which is why the first bin is only half ice. The two crossings are reported at 1.6 and 23.2 angstroms. The molality is zero in the ice and between 0.7 and 4.3 mol/kg in the liquid bins. The rejection coefficient =k= is 0 because no ion sits in the ice. A real freezing front has a =k= above zero and below one.
 
-The ions here are a pattern, not a salt concentration. The molality that =brine= reports is the amount of ion against the mass of water in each region.
+These ion positions form a synthetic test pattern rather than an equilibrium salt concentration. The molality that =brine= reports is the amount of ion against the mass of water in each region.
 
 The NaCl frame, the slab table and the water census of that frame are in the engine tutorial [[https://docs.dseams.info/tutorials/brine.html][Brine and NaCl]].
