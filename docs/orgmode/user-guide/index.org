@@ -22,7 +22,7 @@ The three slab tutorials build their frames in code and need no files.
 
 * Tutorials
 
-- [[file:ice-ih.org][Ice Ih]] reads the 128-molecule cell and reports pairs, rings and CHILL+ labels.
+- [[file:ice-ih.org][Ice Ih]] reads the 128-molecule cell and reports pairs, rings, and =CHILL+= labels.
 - [[file:bulk-ice.org][Bulk ice]] tells cubic ice, hexagonal ice and sI clathrate apart.
 - [[file:cages.org][Cages]] scores hexagonal and double-diamond cage membership and counts cages by ring signature.
 - [[file:rings.org][Rings]] counts primitive rings and reads their atoms.
@@ -31,7 +31,7 @@ The three slab tutorials build their frames in code and need no files.
 - [[file:voronoi.org][Periodic Voronoi geometry]] measures cells and identifies faces that touch a periodic image.
 - [[file:interface.org][An ice-water interface]] labels a slab layer by layer.
 - [[file:brine.org][Brine]] locates the ice fronts of a slab and the ion content on each side.
-- [[file:nucleation.org][Nucleation]] follows q6-bar and CHILL+ counts as a crystal grows.
+- [[file:nucleation.org][Nucleation]] follows q6-bar and =CHILL+= counts as a crystal grows.
 
 * How-to
 

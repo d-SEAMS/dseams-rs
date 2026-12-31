@@ -1,9 +1,9 @@
-#+TITLE: dseams
+#+TITLE: Rust interface for d-SEAMS
 #+OPTIONS: toc:nil num:nil
 
 =dseams= is the Rust interface to [[https://dseams.info][d-SEAMS]], a toolkit
 that classifies the molecules of a simulation frame. It labels ice and
-clathrate with CHILL and CHILL+, computes Steinhardt order parameters,
+clathrate with =CHILL= and =CHILL+=, computes Steinhardt order parameters,
 finds primitive rings and cages, and measures planar ice fronts in brine.
 The engine itself is written in C++ and lives in
 [[https://github.com/d-SEAMS/seams-core][seams-core]]. It is reached through
@@ -13,7 +13,7 @@ Two crates make up the Rust side:
 
 | Crate        | Library name | Use it for                                                                          |
 |--------------+--------------+-------------------------------------------------------------------------------------|
-| =dseams=     | =seams=      | Analysing frames. Owned handles, options structs, iterators and =Result= errors.    |
+| =dseams=     | =seams=      | Analyzing frames. Owned handles, options structs, iterators and =Result= errors.    |
 | =dseams-sys= | =seams_sys=  | The raw C declarations. Most programs never name it.                                |
 
 The crates.io name =seams= belongs to an unrelated project, so the packages

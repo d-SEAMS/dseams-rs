@@ -1,7 +1,7 @@
-#+TITLE: Tutorial: an ice-water interface
+#+TITLE: Ice-water interface analysis
 #+OPTIONS: toc:nil num:nil
 
-At an ice-water interface, CHILL+ should find crystal on one side, liquid on the other and a thin band of =Interfacial= ice between them. This tutorial builds a small slab in code, labels it, and counts the labels layer by layer along z. The same loop works on a frame you read from a simulation.
+At an ice-water interface, =CHILL+= should find crystal on one side, liquid on the other, and a thin band of =Interfacial= ice between them. This tutorial builds a small slab in code, labels it, and counts the labels layer by layer along z. The same loop works on a frame you read from a simulation.
 
 #+begin_export rst
 .. raw:: html
@@ -9,10 +9,10 @@ At an ice-water interface, CHILL+ should find crystal on one side, liquid on the
    <iframe title="CHILL+ on the basal interface" src="https://odysee.com/$/embed/dseams-interface:74af20635ceeef7945f8e22cb5b02522a865baa6" width="960" height="540" allowfullscreen></iframe>
 #+end_export
 
-The recording shows CHILL+ on a basal-plane interface from a simulation. The frame here is a stand-in, so that the program needs no data files.
+The recording shows =CHILL+= on a basal-plane interface from a simulation. The frame here is a stand-in, so that the program needs no data files.
 
 * The slab
-=slab= stacks eight layers of the diamond cell, each layer being one cell high with 3 by 3 cells across. The lower four layers stay on their lattice sites. In the upper four every coordinate is moved by up to one angstrom in either direction, using a small fixed-seed generator so the result is the same on every run. The displaced atoms have no tetrahedral order left, which makes them a crude liquid. That slab provides a synthetic test fixture for the interface analysis.
+=slab= stacks eight layers of the diamond cell, each layer being one cell high with 3 by 3 cells across. The lower four layers stay on their lattice sites. In the upper four every coordinate is moved by up to 1 A in either direction, using a small fixed-seed generator so the result is the same on every run. The displaced atoms have no tetrahedral order left, which makes them a crude liquid. That slab provides a synthetic test fixture for the interface analysis.
 
 #+begin_src rust
 use seams::{ChillOptions, Label, System};
@@ -93,7 +93,7 @@ layer   ice  interfacial  other
     7     0            2     63
 #+end_src
 
-Layers 0 to 3 hold the crystal and layers 4 to 7 hold no ice at all. The two middle crystal layers, 1 and 2, are all ice. The two layers that touch the liquid are not. Layer 3 faces the displaced layers above it, and layer 0 faces layer 7 across the periodic boundary of the box, so the slab has two interfaces. Both layers lose about a quarter of their atoms to =interfacial= or to other labels, since atoms at the crystal boundary keep only part of their tetrahedral coordination.
+The bottom half (layers 0 to 3) forms the crystal, while layers 4 to 7 contain no ice. Interior layers 1 and 2 stay pure ice, and boundary layers 0 and 3 touch the liquid. Above layer 3 sit the displaced layers, while layer 0 meets layer 7 across the periodic box edge to create a second interface. Both boundary layers lose roughly a quarter of their atoms to =interfacial= or other labels. Surface atoms keep partial tetrahedral coordination.
 
 * What the call returns
 =chill_plus= returns a =Classification=:
@@ -101,7 +101,7 @@ Layers 0 to 3 hold the crystal and layers 4 to 7 hold no ice at all. The two mid
 - =labels= has one =Label= code per atom, in the order the atoms were stored.
 - =counts= has the nine populations, indexed by =Label=.
 
-=label_name= gives the short text for a code, such as ="interfacial"=. =ChillOptions= holds the cutoff (3.5 angstroms by default), a =species= filter where =0= keeps every atom, the neighbour =Graph= and the =ChillRule=. Published edges are inclusive and OVITO edges are open. =chill= is the original CHILL classifier, with the same result shape and no clathrate classes.
+=label_name= gives the short text for a code, such as ="interfacial"=. =ChillOptions= stores the cutoff (3.5 angstroms by default), a =species= filter where =0= keeps every atom, the neighbour =Graph=, and the =ChillRule=. Published edges are inclusive and =OVITO= edges are open. =chill= is the original =CHILL= classifier, with the same result shape and no clathrate classes.
 
 * Tilted cells
 =set_ortho= stores a box with no tilt. For a triclinic cell use =set_frame= or =set_atoms= with a nine-number box: the origin =ox, oy, oz=, the edge lengths =lx, ly, lz=, then the tilts =xy, xz, yz=. The [[file:read.org][read how-to]] shows the calls.
