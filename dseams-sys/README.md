@@ -1,7 +1,7 @@
-# dseams-sys
+# Low-level Rust bindings for d-SEAMS (`dseams-sys`)
 
-Raw FFI declarations for the [d-SEAMS](https://dseams.info) C API
-(`include/seams.h` in seams-core). Most code wants the safe
+Raw Foreign Function Interface (FFI) declarations for the [d-SEAMS](https://dseams.info) C API
+(`include/seams.h` in seams-core). Most callers use the safe
 [`dseams`](https://crates.io/crates/dseams) crate instead.
 
 The crates.io name `seams` belongs to an unrelated project, so the
@@ -31,7 +31,7 @@ libseams 2.20.1
 ## How libseams is found
 
 The declarations are generated from `seams.h` ahead of time, so building
-needs the library, not the header or libclang. The build script uses the
+links the library without needing headers or libclang. The build script uses the
 first of these that applies:
 
 1. `SEAMS_LIBDIR` is set (`SEAMS_LIB_DIR` also works): link the shared
@@ -39,15 +39,14 @@ first of these that applies:
    build tree or the library directory of an install prefix.
    `SEAMS_INCLUDE`, a path list, optionally names the header directories,
    and the build then checks the version in `seams_version.h`.
-2. Feature `bundled`: compile the C API, the analyses behind it, and
-   Eigen 3.4.0 with the `cc` crate, from sources in the package. This needs
-   Rust 1.89 for rgsafemath 0.9.0 and a C++20 compiler with OpenMP
-   (GCC 11 or newer) on x86_64, because the
-   shell classifier uses AVX2. The bundled build always reads LAMMPS dumps
-   and XYZ. It also enables chemfiles 0.10 and readcon-core 0.16 when their
-   pkg-config modules are available.
+2. Feature `bundled`: the `cc` crate compiles the C API, analyses, and Eigen
+   3.4.0 from package sources. This build needs Rust 1.89 (for rgsafemath
+   0.9.0) and a C++20 compiler with OpenMP (GCC 11 or newer) on x86_64 (the
+   shell classifier uses AVX2). The bundled engine reads LAMMPS dumps and
+   Cartesian coordinate (XYZ) files, and pkg-config enables chemfiles 0.10
+   and readcon-core 0.16 when installed.
 3. Otherwise the pkg-config module `seams`, at least 2.14.0 and below 3.0.0
-   (set `PKG_CONFIG_PATH` to the directory that holds `seams.pc`). The
+   (set `PKG_CONFIG_PATH` to the directory that contains `seams.pc`). The
    installed library keeps every reader it was built with, including `.con`
    and chemfiles.
 
@@ -61,6 +60,6 @@ commands, including how to build `libseams` from seams-core.
 
 ## License
 
-The crate and d-SEAMS are MIT. The bundled Eigen is MPL-2.0, with
+The crate and d-SEAMS use the Massachusetts Institute of Technology (MIT) license. The bundled Eigen is MPL-2.0, with
 `AlignedBox.h` under BSD-3-Clause and `BFloat16.h` under Apache-2.0. The
 texts are in `vendor/eigen/`.

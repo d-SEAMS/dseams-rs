@@ -1,7 +1,7 @@
-#+TITLE: Tutorial: cages
+#+TITLE: Cage membership and signatures
 #+OPTIONS: toc:nil num:nil
 
-CHILL+ labels an atom by its local bonds. The cage analysis asks about larger structure: is the atom part of a finished hexagonal cage (the unit of ice Ih), a finished double-diamond cage (the unit of cubic ice), both, or neither? A second call, the signature search, counts closed polyhedra by the sizes of their faces, which is how clathrate cages such as the pentagonal dodecahedron are found.
+=CHILL+= labels an atom by its local bonds. The cage analysis asks about larger structure: is the atom part of a finished hexagonal cage (the unit of ice Ih), a finished double-diamond cage (the unit of cubic ice), both, or neither? The signature search counts closed polyhedra by face size, identifying clathrate cages such as the pentagonal dodecahedron.
 
 #+begin_export rst
 .. raw:: html
@@ -12,7 +12,7 @@ CHILL+ labels an atom by its local bonds. The cage analysis asks about larger st
 You need the two dumps from the [[file:index.org][user guide]] page.
 
 * Cage membership
-=System::cages= assigns every atom to one of four disjoint classes. =CageOptions::default= uses a 3.5 angstrom cutoff, the seeded neighbour graph (mutual four-nearest-neighbour seeds plus union completions) and =k= of 4. =Cages::counts= returns the population of each class and =Cages::labels= returns one =CageLabel= code per atom.
+=System::cages= assigns every atom to one of four disjoint classes. =CageOptions::default= uses a 3.5 A cutoff, the seeded neighbour graph (mutual four-nearest-neighbour seeds plus union completions) and =k= of 4. =Cages::counts= returns the population of each class and =Cages::labels= returns one =CageLabel= code per atom.
 
 #+begin_src rust
 use seams::{CageOptions, System};
@@ -37,9 +37,9 @@ ice1h.lammpstrj: hexagonal 128 cubic 0 water 0 both 0
 genice_sI.lammpstrj: hexagonal 0 cubic 0 water 46 both 0
 #+end_src
 
-All 128 atoms of ice Ih belong to hexagonal cages. The clathrate framework has no hexagonal or double-diamond cage, so its atoms fall in the remaining class, =water=. That class means “in no ice cage”, not liquid water. =CageLabel= spells the four codes: =Water= (0), =Hex= (1), =Cubic= (2) and =Both= (3).
+All 128 atoms of ice Ih belong to hexagonal cages. The clathrate framework has no hexagonal or double-diamond cage, so its atoms fall in the remaining class, =water=. That class means "in no ice cage" (unassigned to hexagonal or cubic cages). =CageLabel= spells the four codes: =Water= (0), =Hex= (1), =Cubic= (2) and =Both= (3).
 
-Cubic ice shows up as =cubic= membership. It needs a cell wide enough that no pair of atoms can meet through two periodic images, which means an edge of at least twice the cutoff. The 8-atom =diamond8= cell is too small, so this program tiles it twice along each axis to get 64 atoms:
+Cubic ice shows up as =cubic= membership. It needs a cell wide enough that no pair of atoms can meet through two periodic images, which means an edge of at least twice the cutoff. The 8-atom =diamond8= cell is too small, so this program tiles it twice along each direction to get 64 atoms:
 
 #+begin_src rust
 use seams::{CageOptions, System};
@@ -99,8 +99,8 @@ fn main() -> Result<(), seams::Error> {
 51262: 6 cages, 46 atoms
 #+end_src
 
-One sI cell holds two small cages and six large ones. The six large cages cover all 46 framework atoms, and the two small cages cover 40 of them. =SignatureOptions.graph= selects the neighbour graph. It defaults to =Graph::Cutoff=.
+One sI cell contains two small cages and six large ones. The six large cages cover all 46 framework atoms, and the two small cages cover 40 of them. =SignatureOptions.graph= selects the neighbour graph. It defaults to =Graph::Cutoff=.
 
-The signature search is stricter about the cell than the membership call. On a cell thinner than twice the cutoff it returns =Status::Argument= instead of a count, and a signature that is not a valid ring census gets the same status with a message that names the text.
+This cage signature search enforces stricter cell bounds than the membership call. On a cell thinner than twice the cutoff, it returns =Status::Argument= instead of a count. An invalid ring-census signature returns the same status with an error naming the text.
 
 For the same search with the =seams= command, see the engine how-to [[https://docs.dseams.info/howto/cages-trace.html][Cage search]].

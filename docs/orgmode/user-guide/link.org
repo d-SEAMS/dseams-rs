@@ -1,17 +1,18 @@
-#+TITLE: How to: link libseams
+#+TITLE: Linking libseams
 #+OPTIONS: toc:nil num:nil
 
 =dseams= calls the d-SEAMS engine through =libseams=. The =dseams-sys=
-build script finds that library in one of three ways and uses the first
-that applies:
+build script resolves that library through one of three routes and uses
+the first route that applies:
 
-1. the directory named by =SEAMS_LIBDIR=,
-2. a copy compiled from source, when the =bundled= feature is on,
-3. the =seams= module known to pkg-config.
+1. the library directory named by =SEAMS_LIBDIR=,
+2. a library copy compiled from source when the =bundled= feature is on,
+3. the =seams= library module known to pkg-config.
 
-If none applies, the build stops with the message "libseams not found" and
-a hint. A =seams_version.h= from another major release, or from a minor
-release older than 2.14, also stops the build. Any later 2.x release links.
+When none of those routes resolves the library, the build stops with
+"libseams not found" and a hint. The build also stops if
+=seams_version.h= comes from another major release or a minor release
+older than 2.14. Any later 2.x release links.
 
 * Compile a copy: the bundled feature
 
@@ -20,17 +21,17 @@ cargo add dseams --features bundled
 #+end_src
 
 The crate package carries the engine sources and Eigen 3.4.0, and compiles
-them with the =cc= crate. You need:
+those sources with the =cc= crate. Compilation needs these tools:
 
-- Rust 1.89 or newer for =rgsafemath-capi= 0.9.0,
+- Rust 1.89 or newer to compile =rgsafemath-capi= 0.9.0,
 - a C++20 compiler with OpenMP (GCC 11 or newer, or a recent Clang),
-- an x86_64 machine, because the shell classifier uses AVX2.
+- an x86_64 machine (the shell classifier uses AVX2).
 
 Set =CC= and =CXX= to choose the compiler, for example
 =CC=gcc CXX=g++ cargo build=. The bundled engine always reads LAMMPS dumps
-and XYZ files. Its build script uses chemfiles 0.10 and readcon-core 0.16
-when their pkg-config modules are available, and otherwise leaves those
-optional readers out.
+and Cartesian coordinate (XYZ) files. Its build script uses chemfiles 0.10
+and readcon-core 0.16 when their pkg-config modules are available, and
+otherwise leaves those optional readers out.
 
 Programs built this way link the engine statically. They run anywhere,
 with no library path to set.
@@ -76,7 +77,7 @@ meson install -C build
 #+end_src
 
 Meson needs Eigen 3.4 and fetches it when it is not installed. Then point
-the crate at the directory that holds =libseams.so=:
+the crate at the directory that contains =libseams.so=:
 
 #+begin_src bash
 export SEAMS_LIBDIR="$(dirname "$(find "$HOME/.local/libseams" -name libseams.so | head -n 1)")"
@@ -89,9 +90,9 @@ cargo run
 =lib/x86_64-linux-gnu= under the prefix, and other systems use =lib= or
 =lib64=, which is why the command above asks =find=.
 
-=SEAMS_INCLUDE= is optional. It is a path list of header directories, and
-when it is set the build checks the version in =seams_version.h= against
-the crate.
+Setting =SEAMS_INCLUDE= is optional for that install prefix. It names
+the header directories paired with the library directory so the build
+checks the version in =seams_version.h= against the crate.
 
 The shared library is found at run time through the loader, so keep the
 directory on =LD_LIBRARY_PATH= (or =DYLD_LIBRARY_PATH= on macOS), or add
@@ -137,6 +138,6 @@ libseams 2.20.1 (ABI 1)
 | Message                                            | Cause and fix                                                                                       |
 |----------------------------------------------------+-----------------------------------------------------------------------------------------------------|
 | libseams not found                                 | No library was found. Turn on =bundled=, set =SEAMS_LIBDIR=, or set =PKG_CONFIG_PATH=.              |
-| SEAMS_LIBDIR=... holds no libseams                 | The directory has no =libseams= file. Point at the one that does.                                   |
-| error while loading shared libraries: libseams.so  | The program linked, but the loader cannot see the directory. Set =LD_LIBRARY_PATH=.                 |
+| =SEAMS_LIBDIR=<dir>= contains no libseams          | The directory has no =libseams= file. Point at the one that does.                                   |
+| error while loading shared libraries: libseams.so  | The program linked, and the loader misses the directory. Set =LD_LIBRARY_PATH=.                     |
 | A message naming =seams_version.h=                 | The library is from another major release or older than 2.14. Build a newer tag.                    |
