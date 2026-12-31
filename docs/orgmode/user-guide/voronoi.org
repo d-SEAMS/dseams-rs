@@ -48,4 +48,4 @@ Periodic faces: 6
 Image shifts: [[-1, 0, 0], [0, -1, 0], [0, 0, -1], [0, 0, 1], [0, 1, 0], [1, 0, 0]]
 #+end_src
 
-The default search radius is estimated from the site density. For a trajectory, load each frame with its periodic cell and tessellate the sites you want to analyse. Cell volumes are in frame order. For each face, the neighbour index is zero-based and the vertex coordinates are Cartesian displacements from the site that owns the face. The result owns its geometry, and the view borrows it without copying.
+The default search radius is estimated from the site density. For a trajectory, load each frame with its periodic cell and tessellate the selected sites. Cell volumes are in frame order. For each face, the neighbour index is zero-based and the vertex coordinates are Cartesian displacements from the face's parent site. The result stores and frees its geometry, and the view borrows it without copying.

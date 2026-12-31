@@ -7,7 +7,7 @@ This page takes you from an empty directory to a classified ice cell.
 - Rust 1.89 or newer.
 - A C++20 compiler with OpenMP, such as GCC 11 or newer, on x86_64. The =bundled= feature compiles the engine from source, so no separate =libseams= install is needed.
 
-The =bundled= copy reads LAMMPS dumps and XYZ files. If you already have a =libseams= built with more readers (=.con= files or the chemfiles formats), link it instead. The [[file:user-guide/link.org][link how-to]] shows both routes.
+The =bundled= copy reads LAMMPS dumps and Cartesian coordinate (XYZ) files. If you already have a =libseams= built with more readers (=.con= files or the chemfiles formats), link it instead. The [[file:user-guide/link.org][link how-to]] shows both routes.
 
 * Create a project
 #+begin_src sh
@@ -16,10 +16,10 @@ cd first-frame
 cargo add dseams --features bundled
 #+end_src
 
-The first build is the slow one, because =cargo= compiles =libseams= and its Eigen headers. Later builds reuse that work. The library is named =seams=, so the code below says =seams::System= even though the package is =dseams=.
+The first build takes longest: =cargo= compiles =libseams= and its Eigen headers. Later builds reuse that work. The library is named =seams=, so the code below says =seams::System= even though the package is =dseams=.
 
 * Classify a cell
-Replace =src/main.rs= with this program. =diamond8= returns the eight atoms of one cubic diamond cell and its edge length, which is the oxygen lattice of cubic ice. =System= holds one frame, =set_ortho= stores the atoms in a box with zero origin and no tilt, and =chill_plus= labels each atom:
+Replace =src/main.rs= with this program. =diamond8= returns the eight atoms of one cubic diamond cell and its edge length, which is the oxygen lattice of cubic ice. =System= stores one frame, =set_ortho= stores the atoms in a box with zero origin and no tilt, and =chill_plus= labels each atom:
 
 #+begin_src rust
 use seams::{ChillOptions, Label, System};
@@ -48,16 +48,16 @@ hexagonal  0
 water      0
 #+end_src
 
-Every atom is cubic. =ChillOptions::default= uses a 3.5 angstrom cutoff, the cutoff neighbour graph and the published CHILL+ thresholds.
+Every atom is cubic. =ChillOptions::default= uses a 3.5 A cutoff, the cutoff neighbour graph, and the published =CHILL+= thresholds.
 
 * How the results are shaped
-- =ice.labels= holds one label code per atom, and =ice.counts= holds the population of each label. =counts[label as usize]= is the number of atoms with that label.
+- =ice.labels= stores one label code per atom, and =ice.counts= stores the population of each label. =counts[label as usize]= is the number of atoms with that label.
 - The nine labels, in count order, are =Cubic=, =Hexagonal=, =Water=, =Interfacial=, =Clathrate=, =Interclathrate=, =Unclassified=, =Recubic= and =Rehex=.
-- Analyses that take several settings take an options struct. Start from =Default::default()= and change only the fields you need.
+- Analyses that take multiple settings take an options struct. Start from =Default::default()= and change only the fields you need.
 - Every fallible call returns =Result<_, seams::Error>=. The [[file:user-guide/errors.org][error how-to]] lists what can go wrong.
 
 * Watch it on ice Ih
-The recording runs the same calls on a real ice Ih frame and prints the census that the [[file:user-guide/ice-ih.org][ice Ih tutorial]] builds step by step.
+The recording runs the same calls on a real ice Ih frame and prints the census built in the [[file:user-guide/ice-ih.org][ice Ih tutorial]].
 
 #+begin_export rst
 .. raw:: html
@@ -66,4 +66,4 @@ The recording runs the same calls on a real ice Ih frame and prints the census t
 #+end_export
 
 * Next
-Continue with the [[file:user-guide/ice-ih.org][ice Ih tutorial]]. It reads a 128-molecule trajectory frame from disk and reports neighbours, rings and CHILL+ labels.
+Continue with the [[file:user-guide/ice-ih.org][ice Ih tutorial]]. It reads a 128-molecule trajectory frame from disk and reports neighbours, rings, and =CHILL+= labels.

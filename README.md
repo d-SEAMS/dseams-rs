@@ -1,22 +1,23 @@
-# dseams-rs
+# Rust bindings for d-SEAMS (`dseams-rs`)
 
-Rust interface to [d-SEAMS](https://dseams.info). It exposes CHILL and
-CHILL+ labels, Steinhardt order, neighbour lists, rings, cages, RDF and
-coordination, hydrogen bonds, density, fingerprints, contacts, domains,
-prisms, monolayer statistics, symmetry and planar brine-front analysis.
-It reads LAMMPS and XYZ, plus CON and chemfiles formats when available.
+Rust interface to [d-SEAMS](https://dseams.info). The crate exposes `CHILL` and
+`CHILL+` labels, Steinhardt order, and neighbor lists. Methods compute rings, cages, radial
+distribution functions (RDF), coordination numbers, and hydrogen bonds. Other
+modules measure density profiles, fingerprints, contacts, domains, prisms,
+monolayers, symmetry, and planar brine fronts. The reader loads LAMMPS and Cartesian coordinate (XYZ) files. Optional readers
+handle configuration (CON) and chemfiles formats.
 
 The C++ engine and its C API (`libseams`, header `seams.h`) live in
-[seams-core](https://github.com/d-SEAMS/seams-core). This repository holds
+[seams-core](https://github.com/d-SEAMS/seams-core). This repository contains
 the two crates on top of it:
 
 | Crate | Library name | What it is |
 |---|---|---|
 | [`dseams`](dseams) | `seams` | Safe handles, options structs, iterators and `Result` errors |
-| [`dseams-sys`](dseams-sys) | `seams_sys` | Raw FFI declarations, generated from `seams.h` |
+| [`dseams-sys`](dseams-sys) | `seams_sys` | Raw Foreign Function Interface (FFI) declarations, generated from `seams.h` |
 
 The crates.io name `seams` belongs to an unrelated project, hence the `d`.
-Code says `use seams::System`.
+Rust imports use `use seams::System`.
 
 ## Install
 
@@ -58,15 +59,15 @@ LAMMPS order: origin, edge lengths, then the tilts `xy`, `xz` and `yz`.
 
 ## Linking libseams
 
-`dseams-sys` does not run bindgen, because the declarations are checked in.
+`dseams-sys` uses checked-in declarations instead of running bindgen.
 Its build script uses the first of these that applies:
 
-1. **`SEAMS_LIBDIR`**: the directory that holds the shared `libseams`: the
+1. **`SEAMS_LIBDIR`**: the directory that contains the shared `libseams`: the
    `src` directory of a meson build tree, or the library directory of an
    install prefix. `SEAMS_INCLUDE`, a path list, optionally names the
    header directories.
 2. **Feature `bundled`**: compile the C API and Eigen 3.4.0 from the
-   engine sources that ship in the package, with the `cc` crate. It needs
+   engine sources bundled in the package, with the `cc` crate. It needs
    x86_64 and C++20 with OpenMP. Chemfiles 0.10 and readcon-core 0.16 are
    enabled when pkg-config finds them.
 3. **pkg-config**: module `seams`, at least 2.14.0 and below 3.0.0.
@@ -116,5 +117,5 @@ Molecular Simulations", *Journal of Chemical Information and Modeling* 60
 
 ## License
 
-MIT. The bundled Eigen headers in `dseams-sys/vendor/eigen` are MPL-2.0,
+Massachusetts Institute of Technology (MIT). The bundled Eigen headers in `dseams-sys/vendor/eigen` are MPL-2.0,
 with `AlignedBox.h` under BSD-3-Clause and `BFloat16.h` under Apache-2.0.
