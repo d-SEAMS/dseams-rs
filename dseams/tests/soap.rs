@@ -1,6 +1,6 @@
 /* Copyright (c) d-SEAMS developers */
 //! SOAP power spectra with the backend of the linked libseams.
-use seams::{SoapOptions, Status, System};
+use seams::{SoapOptions, SoapRoute, Status, System};
 use std::f64::consts::PI;
 
 const OPTIONS: SoapOptions = SoapOptions {
@@ -9,6 +9,7 @@ const OPTIONS: SoapOptions = SoapOptions {
     cutoff: 2.9,
     sigma: 0.5,
     jacobian: false,
+    route: SoapRoute::Process,
 };
 /// Entries of one atom for three radial channels and the degrees 0 to 2.
 const ONE_SET: usize = 6 * 3;
@@ -141,6 +142,22 @@ fn spectra_are_sums_over_pairs_of_neighbours() {
     }
     let moved = frame.system().soap(&OPTIONS).unwrap();
     assert_alike(&moved.values, &soap.values, 1e-10);
+}
+
+#[test]
+fn routes_agree_to_rounding() {
+    let mut system = Frame::tilted().system();
+    let mut on = |route| system.soap(&SoapOptions { route, ..OPTIONS });
+    let own = on(SoapRoute::Process).unwrap();
+    for route in [SoapRoute::Component, SoapRoute::Angle] {
+        if own.width == TWO_SETS {
+            // rgdesc has a route of its own.
+            let refusal = on(route).expect_err("a refusal");
+            assert_eq!(refusal.status(), Some(Status::Argument));
+        } else {
+            assert_alike(&on(route).unwrap().values, &own.values, 1e-14);
+        }
+    }
 }
 
 #[test]

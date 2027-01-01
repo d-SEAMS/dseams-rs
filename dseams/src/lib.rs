@@ -191,6 +191,29 @@ pub enum ChillRule {
     Ovito = ffi::SEAMS_CHILL_OVITO,
 }
 
+/// How the built-in SOAP spectra take the harmonics of a neighbour.
+///
+/// The routes agree to rounding. A libseams built with rgdesc has a route of
+/// its own and refuses the other two with [`Status::Argument`].
+///
+/// ```
+/// assert_eq!(seams::SoapRoute::default(), seams::SoapRoute::Process);
+/// assert_eq!(seams::SoapRoute::Angle as i32, 2);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(i32)]
+pub enum SoapRoute {
+    /// The route that the environment variable `SEAMS_SOAP` names, or
+    /// [`SoapRoute::Component`].
+    #[default]
+    Process = ffi::SEAMS_SOAP_PROCESS,
+    /// From the components of each bond, the faster route.
+    Component = ffi::SEAMS_SOAP_COMPONENT,
+    /// From the angles of each bond, as a sum over the spherical harmonics of
+    /// the library. Agrees with `Component` to rounding.
+    Angle = ffi::SEAMS_SOAP_ANGLE,
+}
+
 /// CHILL and CHILL+ atom label. `Classification::counts[label as usize]` is the population.
 ///
 /// ```
@@ -775,6 +798,8 @@ pub struct SoapOptions {
     /// Also return the derivatives by the coordinates. The linked libseams
     /// needs the rgdesc backend for them.
     pub jacobian: bool,
+    /// How the built-in backend takes the harmonics.
+    pub route: SoapRoute,
 }
 
 impl Default for SoapOptions {
@@ -785,6 +810,7 @@ impl Default for SoapOptions {
             cutoff: 3.5,
             sigma: 0.5,
             jacobian: false,
+            route: SoapRoute::Process,
         }
     }
 }
@@ -2942,12 +2968,13 @@ impl System {
         let mut width = 0;
         check(
             unsafe {
-                ffi::seams_soap_spectrum(
+                ffi::seams_soap_spectrum_route(
                     self.ptr,
                     options.n_max,
                     options.l_max,
                     options.cutoff,
                     options.sigma,
+                    options.route as i32,
                     values,
                     values_cap,
                     jacobian,
