@@ -23,14 +23,14 @@ cargo add dseams --features bundled
 The crate package carries the engine sources and Eigen 3.4.0, and compiles
 those sources with the =cc= crate. Compilation needs these tools:
 
-- Rust 1.89 or newer to compile =rgsafemath-capi= 0.9.0,
+- Rust 1.91.1 or newer to compile =linkcell= 0.11.0,
 - a C++20 compiler with OpenMP (GCC 11 or newer, or a recent Clang),
 - an x86_64 machine (the shell classifier uses AVX2).
 
 Set =CC= and =CXX= to choose the compiler, for example
 =CC=gcc CXX=g++ cargo build=. The bundled engine always reads LAMMPS dumps
 and Cartesian coordinate (XYZ) files. Its build script uses chemfiles 0.10
-and readcon-core 0.16 when their pkg-config modules are available, and
+and readcon-core 0.19+ when their pkg-config modules are available, and
 otherwise leaves those optional readers out.
 
 Programs built this way link the engine statically. They run anywhere,
@@ -38,7 +38,7 @@ with no library path to set.
 
 * Choose an arithmetic mode
 
-The bundled engine links rgsafemath 0.9.0 through Cargo. Dynamic builds
+The bundled engine links rgsafemath 0.26.0 through Cargo. Dynamic builds
 need Rust 1.85 or newer and use the rgsafemath of the installed engine.
 Read its version with =pkg-config --variable=rgsafemath_version seams=.
 
@@ -60,12 +60,12 @@ the crate.
 
 Build and install the engine from its repository. This uses the tag
 # [[[cog import dseams_version as v; cog.outl(f'=v{v.VERSION}=, the release that =dseams= {v.VERSION} is built against:')]]]
-=v2.20.1=, the release that =dseams= 2.20.1 is built against:
+=v2.20.4=, the release that =dseams= 2.20.4 is built against:
 # [[[end]]]
 
 # [[[cog import dseams_version as v; cog.outl(f'#+begin_src bash\ngit clone --branch v{v.VERSION} https://github.com/d-SEAMS/seams-core\n#+end_src')]]]
 #+begin_src bash
-git clone --branch v2.20.1 https://github.com/d-SEAMS/seams-core
+git clone --branch v2.20.4 https://github.com/d-SEAMS/seams-core
 #+end_src
 # [[[end]]]
 
@@ -129,7 +129,7 @@ fn main() {
 
 # [[[cog import dseams_version as v; cog.outl(f'#+begin_src text\nlibseams {v.VERSION} (ABI 1)\n#+end_src')]]]
 #+begin_src text
-libseams 2.20.1 (ABI 1)
+libseams 2.20.4 (ABI 1)
 #+end_src
 # [[[end]]]
 

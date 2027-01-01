@@ -82,7 +82,7 @@ The bundled feature and the publish check:
 python3 dseams-sys/vendor.py --source ../seams-core
 cargo clippy --features bundled --all-targets -- -D warnings
 cargo test --features bundled --test ice --examples -- --test-threads=1
-cargo +1.85.0 build --features bundled --all-targets
+cargo +1.91.1 build --features bundled --all-targets
 cargo publish --workspace --dry-run --allow-dirty
 ```
 

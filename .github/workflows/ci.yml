@@ -161,7 +161,7 @@ jobs:
       - name: Toolchains
         run: |
           rustup toolchain install stable --profile minimal --component clippy
-          rustup toolchain install 1.89.0 --profile minimal
+          rustup toolchain install 1.91.1 --profile minimal
       - name: Vendor the pinned seams-core sources and Eigen
         working-directory: dseams-rs
         run: python3 dseams-sys/vendor.py
@@ -187,7 +187,7 @@ jobs:
         env:
           CC: gcc
           CXX: g++
-        run: cargo +1.89.0 build --features bundled --all-targets --locked
+        run: cargo +1.91.1 build --features bundled --all-targets --locked
       - name: Compare bundled compensated and reproducible products
         working-directory: dseams-rs
         run: |

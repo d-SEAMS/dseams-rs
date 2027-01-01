@@ -56,14 +56,14 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "dseams"
-version = "2.20.1"
+version = "2.20.4"
 dependencies = [
  "dseams-sys",
 ]
 
 [[package]]
 name = "dseams-sys"
-version = "2.20.1"
+version = "2.20.4"
 dependencies = [
  "cc",
  "linkcell",
@@ -118,21 +118,25 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "linkcell"
-version = "0.9.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96ccb455b7d772b0f9fa25149987a957110be6f605e727338b8e0ac381a97d32"
+checksum = "8b2f61ff58cd4599ef67b5f32789ce708031e04ee273d3285f95058f39a5f430"
 dependencies = [
  "capnp",
  "cc",
  "minimage",
  "rayon",
+ "rgsafemath-core 0.25.0",
 ]
 
 [[package]]
 name = "minimage"
-version = "0.3.6"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3be5319bf81ad870d98822fa092316c2341b69452c9c09b5521d5c2e0ca0248f"
+checksum = "da5382fb20a98cf542f173a007b7592b29f7e332c476cca89cac239431fc2275"
+dependencies = [
+ "rgsafemath-core 0.25.0",
+]
 
 [[package]]
 name = "pkg-config"
@@ -167,19 +171,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "rgsafemath-capi"
-version = "0.9.0"
+name = "rgsafemath-algo"
+version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2128c825614367c22e9db27b99c427d5b9c1df31dd6391eddf3397630be54c8f"
+checksum = "4544f8ddb06b6b2920a8b285e2e42b26596b837fb3f22e624d8414f67ee2f512"
 dependencies = [
- "rgsafemath-core",
+ "rgsafemath-core 0.26.0",
+]
+
+[[package]]
+name = "rgsafemath-capi"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9a46a64ade2e5068c1615647899822d1f03a66e75820b3d770cbd94e15b0ed7"
+dependencies = [
+ "rgsafemath-algo",
+ "rgsafemath-core 0.26.0",
 ]
 
 [[package]]
 name = "rgsafemath-core"
-version = "0.9.0"
+version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c050327310f1f8bc76f787bb34c1a9e843ae3af55100be2008aa78c14e13b66a"
+checksum = "43ec77f7911ad9d06700d6acd963b703a9636a9fc014779504ad89495042a2ef"
+
+[[package]]
+name = "rgsafemath-core"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0caf3788026d2a876d1a3ba20524f598f3b1ed31a83613c04b6ce299864adb5f"
 
 [[package]]
 name = "shlex"

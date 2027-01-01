@@ -36,6 +36,23 @@ PIN_FILE = HERE.parent / "seams-core.env"
 EIGEN_VERSION = "3.4.0"
 EIGEN_URL = f"https://gitlab.com/libeigen/eigen/-/archive/{EIGEN_VERSION}/eigen-{EIGEN_VERSION}.tar.gz"
 EIGEN_SHA256 = "8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72"
+# The headers of the commit that seams-core pins. The crates of this version
+# carry the same Rust code and no C++ headers.
+RGSAFEMATH_VERSION = "0.26.0"
+RGSAFEMATH_COMMIT = "99e4c793697835f75111b99f21e2fa6aa2c699bf"
+RGSAFEMATH_SHA256 = "f4b68112199b771b5a2c6fe70d12503af65ec847377c4ab2ed5d32dfa2c8c768"
+RGSAFEMATH_HEADERS = (
+    "rgsafemath.h",
+    "rgsafemath.hpp",
+    "rgsafemath_exact.hpp",
+    "rgsafemath_geometry.hpp",
+    "rgsafemath_lanes.hpp",
+    "rgsafemath_lanes_body.hpp",
+    "rgsafemath_lanes_each.hpp",
+    "rgsafemath_log.hpp",
+    "rgsafemath_scalar.hpp",
+    "rgsafemath_version.h",
+)
 # MPL2 for the library, BSD for AlignedBox.h, Apache for BFloat16.h.
 EIGEN_NOTICES = ("COPYING.MPL2", "COPYING.BSD", "COPYING.APACHE", "COPYING.README")
 MAX_DOWNLOAD = 512 * 1024 * 1024
@@ -403,24 +420,21 @@ def vendor_linkcell(dest, tmp):
 
 
 def vendor_rgsafemath(dest, tmp):
-    """Take the public headers and licence from the version Cargo links."""
+    """Take the public headers and licence that belong to the crate Cargo links."""
     packages = tomllib.loads((HERE.parent / "Cargo.lock").read_text())["package"]
     versions = [p["version"] for p in packages if p["name"] == "rgsafemath-capi"]
-    if versions != ["0.9.0"]:
+    if versions != [RGSAFEMATH_VERSION]:
         raise SystemExit("the rgsafemath header pin must match Cargo.lock")
-    # The published C ABI crate contains the Rust library, not its C++ headers.
-    url = f"https://codeload.github.com/OmniPotentRPC/rgsafemath/tar.gz/refs/tags/v{versions[0]}"
-    digest = "7afcd1fccfb825dc99853ccdb1ffc367c36be655adb31f9e9c373ba0fdee3b0c"
+    url = f"https://codeload.github.com/OmniPotentRPC/rgsafemath/tar.gz/{RGSAFEMATH_COMMIT}"
     tarball = pathlib.Path(tmp) / "rgsafemath.tar.gz"
     fetch(url, tarball)
-    if sha256_file(tarball) != digest:
+    if sha256_file(tarball) != RGSAFEMATH_SHA256:
         raise SystemExit(f"{tarball}: rgsafemath source checksum mismatch")
     dest.mkdir()
     budget = [0]
     with tarfile.open(tarball) as archive:
-        for path in ("include/rgsafemath.h", "include/rgsafemath.hpp",
-                     "include/rgsafemath_version.h", "LICENSE"):
-            member = archive.getmember(f"rgsafemath-{versions[0]}/{path}")
+        for path in (*(f"include/{name}" for name in RGSAFEMATH_HEADERS), "LICENSE"):
+            member = archive.getmember(f"rgsafemath-{RGSAFEMATH_COMMIT}/{path}")
             if not member.isfile() or not 0 < member.size <= MAX_FILE:
                 raise SystemExit(f"invalid rgsafemath entry {path}")
             with archive.extractfile(member) as src:

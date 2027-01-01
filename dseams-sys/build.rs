@@ -14,6 +14,21 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// The rgsafemath headers that the engine includes. vendor.py copies the same list.
+#[cfg(feature = "bundled")]
+const RGSAFEMATH_HEADERS: [&str; 10] = [
+    "rgsafemath.h",
+    "rgsafemath.hpp",
+    "rgsafemath_exact.hpp",
+    "rgsafemath_geometry.hpp",
+    "rgsafemath_lanes.hpp",
+    "rgsafemath_lanes_body.hpp",
+    "rgsafemath_lanes_each.hpp",
+    "rgsafemath_log.hpp",
+    "rgsafemath_scalar.hpp",
+    "rgsafemath_version.h",
+];
+
 #[derive(Clone, Copy, Default)]
 struct ReaderFeatures {
     chemfiles: bool,
@@ -414,7 +429,7 @@ fn build_bundled() -> ReaderFeatures {
     let rgsafemath = [root.join("rgsafemath"), root.join("subprojects/rgsafemath/include")]
         .into_iter()
         .find(|dir| {
-            ["rgsafemath.h", "rgsafemath.hpp", "rgsafemath_version.h"]
+            RGSAFEMATH_HEADERS
                 .iter()
                 .all(|name| dir.join(name).is_file())
         })
@@ -425,8 +440,8 @@ fn build_bundled() -> ReaderFeatures {
     assert!(
         header
             .lines()
-            .any(|line| line.trim() == "#define RGSAFEMATH_VERSION_STRING \"0.9.0\""),
-        "the rgsafemath headers must match rgsafemath-capi 0.9.0"
+            .any(|line| line.trim() == "#define RGSAFEMATH_VERSION_STRING \"0.26.0\""),
+        "the rgsafemath headers must match rgsafemath-capi 0.26.0"
     );
     println!("cargo:rustc-cfg=seams_bundled");
 
@@ -454,7 +469,6 @@ fn build_bundled() -> ReaderFeatures {
 
     let mut core = Vec::new();
     let mut avx2 = Vec::new();
-    let mut avx512 = Vec::new();
     for line in fs::read_to_string(manifest.join("sources.txt"))
         .unwrap()
         .lines()
@@ -465,7 +479,6 @@ fn build_bundled() -> ReaderFeatures {
         }
         let (bucket, rel) = match line.split_once(':') {
             Some(("avx2", rel)) => (&mut avx2, rel.trim()),
-            Some(("avx512", rel)) => (&mut avx512, rel.trim()),
             Some((tag, _)) => panic!("sources.txt: unknown tag {tag}"),
             None => (&mut core, line),
         };
@@ -480,7 +493,7 @@ fn build_bundled() -> ReaderFeatures {
         .probe("chemfiles")
         .ok();
     let readcon = pkg_config::Config::new()
-        .atleast_version("0.16.2")
+        .atleast_version("0.19.0")
         .probe("readcon-core")
         .ok();
     let features = ReaderFeatures {
@@ -527,19 +540,16 @@ fn build_bundled() -> ReaderFeatures {
 
     let mut objects = Vec::new();
     let mut simd = base();
-    simd.flag("-mavx2").flag("-mfma").files(&avx2);
+    // The file takes AVX2 and FMA from a target pragma below its includes, so
+    // the inline code of the headers stays baseline.
+    // Object names follow the source path, and the baseline copy of the same
+    // file is built below, so this one gets a directory of its own.
+    simd.out_dir(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("avx2"));
+    simd.define("SEAMS_SHELL_AVX2_VARIANT", "1").files(&avx2);
     objects.extend(simd.compile_intermediates());
-    let mut wide = base();
-    wide.flag("-mavx512f").flag("-mavx512dq").flag("-mfma");
-    // gas emits GNU_PROPERTY_X86_ISA_1_USED. bfd ld promotes the highest
-    // USED note to ISA_1_NEEDED, and glibc then refuses a CPU without AVX-512.
-    wide.flag_if_supported("-Wa,-mx86-used-note=no");
-    wide.files(&avx512);
-    objects.extend(wide.compile_intermediates());
 
     let mut lib = base();
-    lib.define("SEAMS_YLM_AVX512", "1");
-    lib.flag_if_supported("-Wa,-mx86-used-note=no");
+    lib.define("SEAMS_SHELL_AVX2", "1");
     lib.files(&core).file(linkcell_error).objects(&objects);
     let compiler = lib.get_compiler();
     lib.compile("seams_bundled");
