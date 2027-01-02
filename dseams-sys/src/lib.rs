@@ -168,7 +168,7 @@ pub type seams_quench_callback = Option<
     ) -> c_int,
 >;
 
-extern "C" {
+unsafe extern "C" {
     pub fn seams_abi() -> c_int;
     pub fn seams_version() -> c_int;
     pub fn seams_version_major() -> c_int;

@@ -480,7 +480,7 @@ def render(header):
                 lines.append(f"    {rust_name(arg)}: {rust},")
         lines.append(f"){arrow}>;")
     lines.append("")
-    lines.append('extern "C" {')
+    lines.append('unsafe extern "C" {')
     for ret, name, params in functions_of(text):
         lines.extend(declaration(ret, name, params))
     lines.append("}")
