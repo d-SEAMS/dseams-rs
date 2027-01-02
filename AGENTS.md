@@ -29,8 +29,8 @@ the tests compare against live in
 | `dseams-sys/sources.txt` | Translation units the `bundled` feature compiles, relative to seams-core |
 | `dseams-sys/vendor.py` | Fills `dseams-sys/vendor/` from the pinned tag, Eigen 3.4.0 and the Linkcell crate |
 | `dseams-sys/gen_sys.py` | Writes `src/lib.rs` from a `seams.h` |
-| `dseams/src/lib.rs` | The safe crate (library name `seams`) |
-| `dseams/tests/` | `ice.rs` (every wrapper), `cpp_match.rs` (against the C++ oracle), `data/` fixtures |
+| `dseams/src/` | The safe crate (library name `seams`). `lib.rs` has the frame and its structure analyses, and each further family has a module of its own |
+| `dseams/tests/` | `ice.rs`, `analyses.rs` (against brute force and finite differences), `cpp_match.rs` (against the C++ oracle), `data/` fixtures |
 | `dseams/examples/` | `ice`, `minimal`, `ice_ih`, `lang_tasks`, `binding_overhead`; each has a test of its output |
 | `docs/` | mdBook (getting started, user guide, API reference, development) and the rustdoc coverage check |
 | `newsfragments/` | Unreleased changelog fragments |
@@ -71,6 +71,7 @@ export OMP_NUM_THREADS=1
 
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
+cargo semver-checks --workspace
 cargo test -- --test-threads=1
 cargo test --examples -- --test-threads=1
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
