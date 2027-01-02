@@ -88,7 +88,7 @@
 //! [engine book](https://docs.dseams.info) covers the science behind each
 //! analysis.
 
-#![deny(missing_docs)]
+#![deny(missing_docs, missing_debug_implementations)]
 
 pub use seams_sys as ffi;
 
@@ -97,8 +97,43 @@ pub use seams_sys as ffi;
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+mod codes;
+mod cv;
+mod dynamics;
+mod frame;
+mod local_order;
+mod molecules;
+mod network;
+mod points;
+mod pore;
+mod quench;
+mod traits;
+
+pub use cv::{
+    Clause, CollectiveVariable, CollectiveVariables, CvTopology, GyrationWeight, RationalSwitch,
+    RebuildOptions, StateGradients,
+};
+pub use dynamics::{
+    MsdAccumulator, MsdCurve, MsdFit, MsdOptions, ReorientationAccumulator, ReorientationCurve,
+    ReorientationFit, ReorientationOptions, UnwrappedCentres, unwrap_centres, unwrap_positions,
+};
+pub use frame::AtomCloud;
+pub use local_order::{Selection, TetrahedralShell};
+pub use molecules::{
+    MoleculeCentres, MoleculeDipoles, MoleculeOptions, OrientationOrder, WaterVectors,
+    orientation_order,
+};
+pub use network::{ChordlessCycles, EdgeWindow, HbondEdge, RingCoverage, RingLabels, RingWinding};
+pub use points::Points;
+pub use pore::{
+    DensityProfileOptions, HostGuest, HostGuestOptions, Line, NearestSite, PoreAxis, PoreFrame,
+    PoreOptions, PoreProfileOptions, PoreProfiles, Profile,
+};
+pub use quench::{FrameCensus, QuenchOptions, QuenchReport};
+
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int, c_void};
+use std::path::Path;
 
 /// Status codes. The numeric values match `seams_status`.
 ///
@@ -630,8 +665,8 @@ pub fn num_threads() -> i32 {
 /// let err = seams::nframes("\0").expect_err("a nul cannot be a path");
 /// assert_eq!(err.code(), seams_sys::SEAMS_ERR_ARG);
 /// ```
-pub fn nframes(path: &str) -> Result<usize, Error> {
-    let text = c_text(path)?;
+pub fn nframes(path: impl AsRef<Path>) -> Result<usize, Error> {
+    let text = frame::c_path(path.as_ref())?;
     let mut count = 0usize;
     check(
         unsafe { ffi::seams_path_nframes(text.as_ptr(), &mut count) },
@@ -1019,14 +1054,14 @@ impl Default for BondOptions {
     }
 }
 
-/// Geometric settings for a directed donor–hydrogen–acceptor bond.
+/// Geometric settings for a directed donor-hydrogen-acceptor bond.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DirectedBondOptions {
-    /// Donor–acceptor cutoff, angstroms.
+    /// Donor-acceptor cutoff, angstroms.
     pub cutoff: f64,
     /// Hydrogen species code.
     pub hydrogen: i32,
-    /// Acceptor–hydrogen cutoff, angstroms.
+    /// Acceptor-hydrogen cutoff, angstroms.
     pub distance: f64,
     /// Acceptor-centred angle cutoff, degrees.
     pub angle: f64,
@@ -1056,9 +1091,9 @@ pub struct DirectedHbond {
     pub hydrogen: i32,
     /// Zero-based acceptor heavy-atom index.
     pub acceptor: i32,
-    /// Minimum-image acceptor–hydrogen distance, angstroms.
+    /// Minimum-image acceptor-hydrogen distance, angstroms.
     pub acceptor_hydrogen_distance: f64,
-    /// Minimum-image donor–acceptor distance, angstroms.
+    /// Minimum-image donor-acceptor distance, angstroms.
     pub donor_acceptor_distance: f64,
     /// Acceptor-centred angle, degrees (zero for a linear bond).
     pub angle: f64,
@@ -1767,6 +1802,7 @@ impl VoronoiCells {
 }
 
 /// Borrowed geometry of every cell, in frame order.
+#[derive(Debug, Clone)]
 pub struct VoronoiView<'a> {
     /// Cell volumes in cubic angstroms.
     pub volumes: &'a [f64],
@@ -1803,6 +1839,7 @@ impl<'a> VoronoiView<'a> {
 }
 
 /// An image-resolved face of a periodic Voronoi cell.
+#[derive(Debug, Clone)]
 pub struct VoronoiFace<'a> {
     /// Zero-based index of the neighbouring site in the input frame.
     pub neighbour: i32,
@@ -1831,6 +1868,7 @@ pub struct NeighbourPair {
 /// Iterator of directed neighbour pairs.
 ///
 /// Yields [`NeighbourPair`]. Created by [`Neighbours::pairs`].
+#[derive(Debug, Clone)]
 pub struct NeighbourPairs<'a> {
     offsets: &'a [i32],
     cols: &'a [i32],
@@ -2163,6 +2201,7 @@ impl Rings {
 }
 
 /// Iterator of primitive rings. Each item is a [`Result`] of vertex indices.
+#[derive(Debug, Clone)]
 pub struct RingIter<'a> {
     rings: &'a Rings,
     index: i32,
@@ -2178,6 +2217,11 @@ impl Iterator for RingIter<'_> {
         let index = self.index;
         self.index += 1;
         Some(self.rings.vertices(index))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let left = usize::try_from(self.rings.size() - self.index).unwrap_or(0);
+        (left, Some(left))
     }
 }
 
@@ -2595,7 +2639,14 @@ impl System {
     /// assert_eq!(system.count(), 8);
     /// # Ok::<(), seams::Error>(())
     /// ```
-    pub fn set_ortho(&mut self, xyz: &[f64], lx: f64, ly: f64, lz: f64) -> Result<(), Error> {
+    pub fn set_ortho(
+        &mut self,
+        xyz: &(impl Points + ?Sized),
+        lx: f64,
+        ly: f64,
+        lz: f64,
+    ) -> Result<(), Error> {
+        let xyz = xyz.flat();
         let n = atom_count(xyz.len())?;
         check(
             unsafe {
@@ -2631,7 +2682,12 @@ impl System {
     /// assert_eq!(system.count(), 8);
     /// # Ok::<(), seams::Error>(())
     /// ```
-    pub fn set_frame(&mut self, xyz: &[f64], box9: &[f64; 9]) -> Result<(), Error> {
+    pub fn set_frame(
+        &mut self,
+        xyz: &(impl Points + ?Sized),
+        box9: &[f64; 9],
+    ) -> Result<(), Error> {
+        let xyz = xyz.flat();
         let n = atom_count(xyz.len())?;
         check(
             unsafe {
@@ -2664,11 +2720,12 @@ impl System {
     /// ```
     pub fn set_atoms(
         &mut self,
-        xyz: &[f64],
+        xyz: &(impl Points + ?Sized),
         box9: &[f64],
         types: &[i32],
         ids: &[i32],
     ) -> Result<(), Error> {
+        let xyz = xyz.flat();
         if xyz.len() % 3 != 0 {
             return Err(Error::argument("coordinates are not a multiple of 3"));
         }
@@ -2716,8 +2773,13 @@ impl System {
     /// assert!(!err.message().is_empty());
     /// # Ok::<(), seams::Error>(())
     /// ```
-    pub fn read(&mut self, path: &str, frame: i32, type_filter: i32) -> Result<(), Error> {
-        let text = c_text(path)?;
+    pub fn read(
+        &mut self,
+        path: impl AsRef<Path>,
+        frame: i32,
+        type_filter: i32,
+    ) -> Result<(), Error> {
+        let text = frame::c_path(path.as_ref())?;
         check(
             unsafe { ffi::seams_system_read(self.ptr, text.as_ptr(), frame, type_filter) },
             self.handle(),
@@ -3424,7 +3486,7 @@ impl System {
         Ok(n_bonds)
     }
 
-    /// Enumerate directed donor–hydrogen–acceptor bonds in the current frame.
+    /// Enumerate directed donor-hydrogen-acceptor bonds in the current frame.
     ///
     /// Hydrogen assignment uses the molecule IDs from the trajectory. Donor
     /// and acceptor type sets may differ, for example to select water donors
