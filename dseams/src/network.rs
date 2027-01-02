@@ -84,6 +84,9 @@ pub struct RingLabels {
 
 /// The lengths that the face edges of a signature cage may have.
 ///
+/// A census such as `"512"` uses them. The named cages `"hc"` and `"ddc"` are
+/// found by their shape alone.
+///
 /// ```
 /// assert_eq!(seams::EdgeWindow::default(), seams::EdgeWindow::Water);
 /// ```

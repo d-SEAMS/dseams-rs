@@ -304,12 +304,12 @@ pub struct ReorientationCurve {
 /// Reorientation times.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ReorientationFit {
-    /// Integral of the first correlation.
+    /// Integral of the first correlation, up to where it first reaches zero.
     pub c1_integral: f64,
     /// Decay time of one exponential through the first correlation, `None`
     /// when it does not decay.
     pub c1_exponential: Option<f64>,
-    /// Integral of the second correlation.
+    /// Integral of the second correlation, up to where it first reaches zero.
     pub c2_integral: f64,
     /// Decay time of one exponential through the second correlation, `None`
     /// when it does not decay.
