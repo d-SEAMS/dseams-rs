@@ -1,2 +1,0 @@
-The `dseams` crate wraps every analysis of the C API.
-New in this release are the mean-squared displacement, reorientation and unwrapped paths, the centres, dipoles and water directions of molecules, the tetrahedral order and the local structure index, the axis and profiles of a pore, the contacts of guests with a framework, densities along a line, the coverage and winding of rings, chordless cycles, single hydrogen bonds, radical cells, collective variables with states and gradients, and the census of a quenched frame.
