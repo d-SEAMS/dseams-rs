@@ -1,19 +1,18 @@
 [workspace]
 members = ["dseams-sys", "dseams"]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
 # [[[cog import dseams_version as v; cog.outl(f'version = "{v.VERSION}"')]]]
 version = "2.20.4"
 # [[[end]]]
-edition = "2021"
+edition = "2024"
 rust-version = "1.85"
 authors = [
   "Rohit Goswami <rgoswami@ieee.org>",
   "Ruhila Goswami (ORCID 0000-0002-5443-9356)",
 ]
 homepage = "https://dseams.info"
-documentation = "https://rust.dseams.info"
 repository = "https://github.com/d-SEAMS/dseams-rs"
 
 [workspace.dependencies]

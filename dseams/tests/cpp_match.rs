@@ -40,7 +40,7 @@ fn close(got: f64, want: f64) {
 
 fn read(root: &str, path: &str, filter: i32) -> seams::System {
     let mut sys = seams::System::new().unwrap();
-    sys.read(&format!("{root}/{path}"), 1, filter).unwrap();
+    sys.read(format!("{root}/{path}"), 1, filter).unwrap();
     sys
 }
 

@@ -6,14 +6,6 @@ use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::time::Instant;
 
-fn retune(threads: i32) -> Result<(), Box<dyn std::error::Error>> {
-    let text = threads.to_string();
-    std::env::set_var("OMP_NUM_THREADS", &text);
-    std::env::set_var("PLUMED_NUM_THREADS", &text);
-    seams::set_num_threads(threads)?;
-    Ok(())
-}
-
 fn main() {
     let mut frames: HashMap<String, System> = HashMap::new();
     let mut loaded: HashMap<String, bool> = HashMap::new();
@@ -36,7 +28,7 @@ fn main() {
             eprintln!("error command");
             std::process::exit(1);
         }
-        if let Err(err) = retune(threads) {
+        if let Err(err) = seams::set_num_threads(threads) {
             eprintln!("error {err}");
             std::process::exit(1);
         }

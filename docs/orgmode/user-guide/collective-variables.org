@@ -1,0 +1,63 @@
+#+TITLE: Follow rings with smooth collective variables
+#+OPTIONS: toc:nil num:nil
+
+Use the Rust interface to [[https://doi.org/10.1021/acs.jcim.0c00031][d-SEAMS]] to count rings with a number that changes smoothly as a bond breaks, and to get its gradient. A bias or a path method needs both. The integer counts of [[file:rings.org][the ring tutorial]] jump and have none.
+
+Set up a Cargo project as in [[file:../getting-started.org][Getting started]]. The program needs no input file.
+
+* Pull one molecule out of a hexagon
+Six oxygens form a hexagon with edges of 2.75 Å. The program moves one of them outwards and prints the number of hexagons and its derivative by the place of that molecule.
+
+#+begin_src rust
+use seams::{CollectiveVariable, CollectiveVariables, RationalSwitch, RebuildOptions, System};
+
+fn hexagon(pull: f64) -> Vec<[f64; 3]> {
+    (0..6)
+        .map(|site| {
+            let radius = if site == 0 { 2.75 + pull } else { 2.75 };
+            let (sin, cos) = (f64::from(site) * 60.0_f64.to_radians()).sin_cos();
+            [15.0 + radius * cos, 15.0 + radius * sin, 15.0]
+        })
+        .collect()
+}
+
+fn main() -> Result<(), seams::Error> {
+    let mut system = System::new()?;
+    system.set_ortho(&hexagon(0.0), 30.0, 30.0, 30.0)?;
+    let mut rings = CollectiveVariables::new(&RationalSwitch::default(), 6)?;
+    let count = CollectiveVariable::RingCount(6);
+
+    for pull in [0.0, 0.75, 1.0, 1.25, 1.5] {
+        system.set_positions(&hexagon(pull), None)?;
+        if rings.needs_rebuild(&system)? {
+            rings.rebuild(&system, &RebuildOptions::default())?;
+        }
+        let (value, gradient) = rings.gradient(&system, count)?;
+        println!("{pull:4.2} {value:6.3} {:7.3}", gradient[0][0] + 0.0);
+    }
+    Ok(())
+}
+#+end_src
+
+#+begin_src text
+0.00  1.000   0.000
+0.75  0.994  -0.131
+1.00  0.760  -2.275
+1.25  0.139  -1.500
+1.50  0.003  -0.057
+#+end_src
+
+The molecule keeps both of its bonds at first, and the count stays at one. It then falls to zero without a jump while the two bonds stretch.
+
+* Choose the weight of a bond
+[[file:../api/seams/struct.RationalSwitch.html][=RationalSwitch=]] says how much of a bond two molecules have. It is one up to =d0=, falls over about =r0=, and is zero from =d_max= on. The default suits the oxygens of water. Set =d0= past the first peak of the radial distribution function, and =d_max= before the second one.
+
+=rebuild= lists the bonds and candidate rings, with a margin of =RebuildOptions::skin=. Until an atom has moved by half of that margin, the values from the same lists are those of a fresh rebuild. =needs_rebuild= tells you when that is over, so call it for every frame, as the program does.
+
+* Variables and states
+[[file:../api/seams/enum.CollectiveVariable.html][=CollectiveVariable=]] has more than the number of rings: the atoms on them, pairs of hexagons that face each other, stacks of prisms, atoms in cages, and the size of a cluster.
+
+A state is a product of smooth steps in such variables. It answers a question such as "does the frame have more than twenty hexagons in a compact cluster" with a number from zero to one. [[file:../api/seams/struct.CollectiveVariables.html#method.add_state][=add_state=]] defines one from a list of [[file:../api/seams/struct.Clause.html][=Clause=]]s, and =state_gradients= evaluates all of them at once.
+
+* Reference
+Goswami, R., Goswami, A., and Singh, J. K. (2020). [[https://doi.org/10.1021/acs.jcim.0c00031][d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations]]. /Journal of Chemical Information and Modeling/, 60(4), 2169-2177.

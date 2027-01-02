@@ -32,6 +32,9 @@ The three slab tutorials build their frames in code and need no files.
 - [[file:interface.org][An ice-water interface]] labels a slab layer by layer.
 - [[file:brine.org][Brine]] locates the ice fronts of a slab and the ion content on each side.
 - [[file:nucleation.org][Nucleation]] follows q6-bar and =CHILL+= counts as a crystal grows.
+- [[file:diffusion.org][Diffusion and reorientation]] turns a trajectory into a diffusion coefficient and a decay of directions.
+- [[file:pores.org][Guests in a pore]] finds the axis of a pore, the density around it and the contacts with its wall.
+- [[file:collective-variables.org][Collective variables]] counts rings with a smooth number and its gradient.
 
 * How-to
 
@@ -57,6 +60,9 @@ trajectories. Start at [[https://docs.dseams.info][docs.dseams.info]].
    interface
    brine
    nucleation
+   diffusion
+   pores
+   collective-variables
 
 .. toctree::
    :maxdepth: 2

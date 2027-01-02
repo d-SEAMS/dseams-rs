@@ -41,7 +41,7 @@ first of these that applies:
    and the build then checks the version in `seams_version.h`.
 2. Feature `bundled`: the `cc` crate compiles the C API, analyses, and Eigen
    3.4.0 from package sources. This build needs Rust 1.91.1 (for linkcell
-   0.11.0) and a C++20 compiler with OpenMP (GCC 11 or newer) on x86_64 (the
+   0.12.0) and a C++20 compiler with OpenMP (GCC 11 or newer) on x86_64 (the
    shell classifier uses AVX2). The bundled engine reads LAMMPS dumps and
    Cartesian coordinate (XYZ) files, and pkg-config enables chemfiles 0.10
    and readcon-core 0.19+ when installed.

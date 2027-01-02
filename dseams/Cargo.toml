@@ -22,6 +22,7 @@ include = [
   "/tests/voronoi.rs",
   "/tests/soap.rs",
   "/tests/hydrogen_bonds.rs",
+  "/tests/analyses.rs",
   "/examples/**",
   "/tests/data/**",
   "/README.md",

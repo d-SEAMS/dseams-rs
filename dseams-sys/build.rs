@@ -440,8 +440,8 @@ fn build_bundled() -> ReaderFeatures {
     assert!(
         header
             .lines()
-            .any(|line| line.trim() == "#define RGSAFEMATH_VERSION_STRING \"0.26.0\""),
-        "the rgsafemath headers must match rgsafemath-capi 0.26.0"
+            .any(|line| line.trim() == "#define RGSAFEMATH_VERSION_STRING \"0.28.1\""),
+        "the rgsafemath headers must match rgsafemath-capi 0.28.1"
     );
     println!("cargo:rustc-cfg=seams_bundled");
 

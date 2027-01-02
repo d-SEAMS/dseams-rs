@@ -1,0 +1,100 @@
+#+TITLE: Measure diffusion and reorientation
+#+OPTIONS: toc:nil num:nil
+
+Use the Rust interface to [[https://doi.org/10.1021/acs.jcim.0c00031][d-SEAMS]] to turn a trajectory into a diffusion coefficient and a reorientation time. Both programs make a trajectory whose answer is known.
+
+Set up a Cargo project as in [[file:../getting-started.org][Getting started]]. The programs need no input file.
+
+* A random walk with a known coefficient
+Every atom of this walk moves by up to 0.5 Å along x, y and z in every frame. The variance of such a step is 1/12 Å² in each of them, so the diffusion coefficient is 1/24, about 0.0417 Å² per frame.
+
+[[file:../api/seams/struct.MsdAccumulator.html][=MsdAccumulator=]] takes one frame at a time and keeps no copy of the trajectory on your side. Give it the cell when the positions are wrapped: every step is then the nearest image of the one before. No atom may move by more than half the cell between two saved frames.
+
+#+begin_src rust
+use seams::{MsdAccumulator, MsdOptions};
+
+/// A small generator of numbers from zero to one.
+struct Draw(u64);
+
+impl Draw {
+    fn next(&mut self) -> f64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+fn main() -> Result<(), seams::Error> {
+    let (atoms, edge) = (500, 20.0);
+    let cell = [0.0, 0.0, 0.0, edge, edge, edge, 0.0, 0.0, 0.0];
+    let mut draw = Draw(1);
+    let mut frame: Vec<[f64; 3]> = (0..atoms)
+        .map(|_| [0; 3].map(|_| edge * draw.next()))
+        .collect();
+
+    let options = MsdOptions { max_lag: 50, ..Default::default() };
+    let mut msd = MsdAccumulator::new(atoms, &options)?;
+    for _ in 0..400 {
+        msd.push(&frame, Some(&cell))?;
+        for atom in &mut frame {
+            *atom = atom.map(|x| (x + draw.next() - 0.5).rem_euclid(edge));
+        }
+    }
+
+    let fit = msd.fit(Some(5.0..50.0))?;
+    println!("D       {:.3}", fit.total);
+    println!("along z {:.3}", fit.axial);
+    println!("across  {:.3}", fit.lateral);
+    println!("power   {:.2}", fit.exponent.expect("the atoms move"));
+    Ok(())
+}
+#+end_src
+
+#+begin_src text
+D       0.041
+along z 0.042
+across  0.041
+power   0.99
+#+end_src
+
+The coefficient comes within two percent of the exact one. A power near one means that the displacement grows linearly and the coefficient has a meaning. Ballistic motion at short times has a power of two, and a caged atom has one below one. Move the window of =fit= to where the power is one.
+
+=MsdOptions::axis= splits the displacement into the part along a direction and the part across it, as for water in a channel. =MsdOptions::dt= is the time from one saved frame to the next and sets the unit of the result.
+
+* Directions that turn at a known rate
+A direction that turns by a fixed angle about a fixed axis has the correlation cos(ωt). Here it turns by nine degrees in every frame, so the first correlation passes zero after ten frames and reaches minus one after twenty.
+
+[[file:../api/seams/struct.ReorientationAccumulator.html][=ReorientationAccumulator=]] has the same calls as the displacement. For water, push =bisector= or =hh_unit= from [[file:../api/seams/struct.WaterVectors.html][=System::water_vectors=]].
+
+#+begin_src rust
+use seams::{ReorientationAccumulator, ReorientationOptions};
+
+fn main() -> Result<(), seams::Error> {
+    let mut turn = ReorientationAccumulator::new(1, &ReorientationOptions::default())?;
+    for frame in 0..60 {
+        let (sin, cos) = (f64::from(frame) * 9.0_f64.to_radians()).sin_cos();
+        turn.push(&[[cos, sin, 0.0]])?;
+    }
+    let curve = turn.curve()?;
+    for lag in [0, 5, 15, 20] {
+        println!("{lag:2} {:6.3} {:6.3}", curve.c1[lag], curve.c2[lag]);
+    }
+    Ok(())
+}
+#+end_src
+
+#+begin_src text
+ 0  1.000  1.000
+ 5  0.707  0.250
+15 -0.707  0.250
+20 -1.000  1.000
+#+end_src
+
+The second column is the mean cosine, and the third one its second Legendre polynomial, which infrared and NMR experiments see. =fit= gives the integral of each curve and the time of one exponential through it. The exponential is =None= for a curve that does not decay.
+
+* Whole paths
+[[file:../api/seams/fn.unwrap_positions.html][=unwrap_positions=]] returns the path of every atom across the boundaries of the cell, and [[file:../api/seams/fn.unwrap_centres.html][=unwrap_centres=]] does so for the centres of molecules. Use them when a program of your own needs the path. The accumulators do not need them.
+
+* Reference
+Goswami, R., Goswami, A., and Singh, J. K. (2020). [[https://doi.org/10.1021/acs.jcim.0c00031][d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations]]. /Journal of Chemical Information and Modeling/, 60(4), 2169-2177.

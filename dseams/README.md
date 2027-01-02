@@ -1,11 +1,12 @@
 # dseams
 
 Safe Rust calls into [d-SEAMS](https://dseams.info): CHILL and CHILL+
-labels, Steinhardt order, SOAP power spectra, neighbour lists, rings,
-cages, RDF and coordination, hydrogen bonds, density, fingerprints,
-contacts, domains, prisms, monolayer statistics, symmetry and planar
-brine fronts. Readers cover LAMMPS and XYZ, plus CON and chemfiles
-formats when available.
+labels, Steinhardt and tetrahedral order, SOAP power spectra, neighbour
+lists, rings, cages, hydrogen bonds and their lifetimes, RDF and
+coordination, density profiles, Voronoi cells, pores and guests, brine
+fronts, diffusion, reorientation, and collective variables with gradients.
+Readers cover LAMMPS and XYZ, plus CON and chemfiles formats when
+available.
 
 The crates.io name `seams` belongs to an unrelated project, so the
 package is `dseams`. The library is still called `seams`.
@@ -20,7 +21,7 @@ The `bundled` feature compiles the d-SEAMS engine from source, so no
 separate install is needed. It needs Rust 1.91.1 or newer and a C++20
 compiler with OpenMP on x86_64. It reads LAMMPS dumps and XYZ files and
 enables chemfiles and readcon-core when pkg-config finds them.
-The bundled engine uses rgsafemath 0.26.0. To use compensated products
+The bundled engine uses rgsafemath 0.28.1. To use compensated products
 and sums, set `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier` before launching
 your program. Linking an installed engine without `bundled` requires
 Rust 1.85 or newer and uses the math backend of that library.
