@@ -1,12 +1,20 @@
 # Rust bindings for d-SEAMS (`dseams-rs`)
 
-Rust interface to [d-SEAMS](https://dseams.info). The crate exposes `CHILL` and
-`CHILL+` labels, Steinhardt order, Smooth Overlap of Atomic Positions (SOAP)
-power spectra, and neighbor lists. Methods compute rings, cages, radial
-distribution functions (RDF), coordination numbers, and hydrogen bonds. Other
-modules measure density profiles, fingerprints, contacts, domains, prisms,
-monolayers, symmetry, and planar brine fronts. The reader loads LAMMPS and Cartesian coordinate (XYZ) files. Optional readers
-handle configuration (CON) and chemfiles formats.
+Rust interface to [d-SEAMS](https://dseams.info), an engine that analyses the
+structure of molecular simulations. The crate covers the whole C API:
+
+- **Ice and order.** `CHILL` and `CHILL+` labels, Steinhardt orders, tetrahedral
+  order, local structure index, and Smooth Overlap of Atomic Positions (SOAP)
+  spectra.
+- **Networks.** Neighbour lists, primitive rings, chordless cycles, cages, prisms,
+  hydrogen bonds and their lifetimes, and topological fingerprints.
+- **Geometry.** Radial distribution functions (RDF), density profiles, Voronoi and
+  radical cells, pores, guests in a framework, and planar brine fronts.
+- **Motion.** Mean-squared displacement, reorientation, and unwrapped paths.
+- **Collective variables.** Smooth ring, cage and cluster variables with gradients.
+
+It reads LAMMPS dumps and Cartesian coordinate (XYZ) files, and configuration
+(CON) and chemfiles formats when the engine has their readers.
 
 The C++ engine and its C API (`libseams`, header `seams.h`) live in
 [seams-core](https://github.com/d-SEAMS/seams-core). This repository contains

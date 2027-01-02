@@ -1,6 +1,6 @@
 # dseams-rs
 
-> dseams-rs holds the Rust crates for d-SEAMS: `dseams-sys`, raw declarations for the libseams C API, and `dseams`, safe handles for CHILL and CHILL+ ice labels, Steinhardt order parameters, primitive rings, cages, RDFs, hydrogen bonds and topological fingerprints of molecular simulation frames.
+> dseams-rs holds the Rust crates for d-SEAMS: `dseams-sys`, raw declarations for the libseams C API, and `dseams`, safe handles for CHILL and CHILL+ ice labels, Steinhardt order parameters, primitive rings, cages, RDFs, hydrogen bonds, topological fingerprints, pores, diffusion, reorientation and smooth collective variables of molecular simulation frames.
 
 The crates.io packages are `dseams-sys` and `dseams`; the library names are `seams_sys` and `seams`, so code says `use seams::System`. Linking a system library requires Rust 1.85 or newer. Bundled builds use rgsafemath 0.26.0 and require Rust 1.91.1 or newer. `cargo add dseams --features bundled` compiles the engine from source (x86_64, C++20 with OpenMP; LAMMPS/XYZ, plus chemfiles and readcon-core when pkg-config finds them). Without that feature, `dseams-sys` links the shared libseams in `SEAMS_LIBDIR`, else the `seams` pkg-config module (2.14 <= v < 3). The crate version is the seams-core release it binds.
 
@@ -8,7 +8,7 @@ The crates.io packages are `dseams-sys` and `dseams`; the library names are `sea
 
 The reference is rustdoc, generated from the crates (`cargo doc --no-deps`).
 `dseams` is the safe crate: every wrapper, with a doctest each. `System` is
-one frame (`read`, `set_ortho`, `set_frame`, and every analysis). `Error`
+one frame (`from_file`, `read`, `set_ortho`, `set_frame`, and every analysis). `MsdAccumulator`, `ReorientationAccumulator` and `HbondLifetimeAccumulator` take a trajectory frame by frame, and `CollectiveVariables` evaluates smooth variables with gradients. `Error`
 is a library status with its message from `seams_handle_error`, an unnamed
 status code, or a rejected argument. `ChillOptions` is the cutoff, species
 filter, neighbour graph, and threshold table for CHILL and CHILL+.

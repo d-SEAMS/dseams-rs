@@ -30,9 +30,9 @@
 //!
 //! # How the crate is organised
 //!
-//! A [`System`] holds one frame. [`System::set_ortho`], [`System::set_frame`],
-//! [`System::set_atoms`] and [`System::read`] fill it, and every analysis is
-//! a method on it. A cell is nine numbers in the LAMMPS order: origin, edge
+//! A [`System`] holds one frame. [`System::from_file`] reads one, and
+//! [`System::set_ortho`], [`System::set_frame`] and [`System::set_atoms`] store
+//! [`Points`] of your own. Every analysis is a method on it. A cell is nine numbers in the LAMMPS order: origin, edge
 //! lengths, then the tilts `xy`, `xz` and `yz`.
 //!
 //! - Ice labels: [`System::chill`] and [`System::chill_plus`] return a
@@ -49,6 +49,16 @@
 //!   [`HbondLifetimeAccumulator`] follows ordered or unordered bond pairs across frames.
 //! - Topology: [`System::fingerprint`], [`System::prisms`] and
 //!   [`System::domains`].
+//! - Local order: [`System::tetrahedral_order`] and
+//!   [`System::local_structure_index`], for a [`Selection`] of atoms.
+//! - Trajectories: [`MsdAccumulator`] and [`ReorientationAccumulator`] take
+//!   one frame at a time. [`unwrap_positions`] and [`unwrap_centres`] return
+//!   whole paths.
+//! - Molecules: [`System::molecule_centres`], [`System::molecule_dipoles`] and
+//!   [`System::water_vectors`].
+//! - Pores and profiles: [`System::pore_profiles`], [`System::host_guest`] and
+//!   [`System::density_profile`].
+//! - Collective variables with gradients: [`CollectiveVariables`].
 //! - Ice fronts in brine: [`System::brine`] gives [`Brine`].
 //!
 //! Analyses with several settings take an options struct that implements
