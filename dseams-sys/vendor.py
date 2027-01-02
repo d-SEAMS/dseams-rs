@@ -38,9 +38,9 @@ EIGEN_URL = f"https://gitlab.com/libeigen/eigen/-/archive/{EIGEN_VERSION}/eigen-
 EIGEN_SHA256 = "8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72"
 # The headers of the commit that seams-core pins. The crates of this version
 # carry the same Rust code and no C++ headers.
-RGSAFEMATH_VERSION = "0.26.0"
-RGSAFEMATH_COMMIT = "99e4c793697835f75111b99f21e2fa6aa2c699bf"
-RGSAFEMATH_SHA256 = "f4b68112199b771b5a2c6fe70d12503af65ec847377c4ab2ed5d32dfa2c8c768"
+RGSAFEMATH_VERSION = "0.28.1"
+RGSAFEMATH_COMMIT = "926a1abea36df83446d2b162b9cf78dd900c5253"
+RGSAFEMATH_SHA256 = "c3c11039203b5d947ccd383041493926d82f231bc2a68d4bff05107e6016f84c"
 RGSAFEMATH_HEADERS = (
     "rgsafemath.h",
     "rgsafemath.hpp",
