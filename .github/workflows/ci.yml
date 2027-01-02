@@ -43,6 +43,9 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
           rustup default stable
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
+        with:
+          tool: cargo-semver-checks
       - name: Build libseams and the C++ oracle
         working-directory: seams-core
         run: |
@@ -61,6 +64,7 @@ jobs:
           export SEAMS_SOURCE_ROOT="$core"
           cargo fmt --all -- --check
           cargo clippy --all-targets --locked -- -D warnings
+          cargo semver-checks --workspace
           cargo test --locked -- --test-threads=1
           cargo test --locked --examples -- --test-threads=1
           cargo run --locked --example lang_tasks
@@ -161,7 +165,7 @@ jobs:
       - name: Toolchains
         run: |
           rustup toolchain install stable --profile minimal --component clippy
-          rustup toolchain install 1.89.0 --profile minimal
+          rustup toolchain install 1.91.1 --profile minimal
       - name: Vendor the pinned seams-core sources and Eigen
         working-directory: dseams-rs
         run: python3 dseams-sys/vendor.py
@@ -173,7 +177,7 @@ jobs:
           CXX: g++
         run: |
           cargo +stable clippy --features bundled --all-targets --locked -- -D warnings
-          cargo +stable test --features bundled --locked --test ice --test voronoi --examples -- --test-threads=1
+          cargo +stable test --features bundled --locked --test ice --test soap --test voronoi --examples -- --test-threads=1
           cargo +stable run --features bundled --locked --example lang_tasks
           python3 docs/check_examples.py --features bundled
       - name: Rustdoc as docs.rs builds it
@@ -187,12 +191,12 @@ jobs:
         env:
           CC: gcc
           CXX: g++
-        run: cargo +1.89.0 build --features bundled --all-targets --locked
+        run: cargo +1.91.1 build --features bundled --all-targets --locked
       - name: Compare bundled compensated and reproducible products
         working-directory: dseams-rs
         run: |
-          SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --locked --test ice --test voronoi -- --test-threads=1
-          SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --locked --test ice --test voronoi -- --test-threads=1
+          SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --locked --test ice --test soap --test voronoi -- --test-threads=1
+          SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --locked --test ice --test soap --test voronoi -- --test-threads=1
 
   docs:
     name: Book and rustdoc coverage

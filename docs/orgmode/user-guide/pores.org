@@ -1,0 +1,92 @@
+#+TITLE: Describe guests in a pore
+#+OPTIONS: toc:nil num:nil
+
+Use the Rust interface to [[https://doi.org/10.1021/acs.jcim.0c00031][d-SEAMS]] to find the axis of a pore, the density around it and the contacts of every guest with the wall. The example builds its own pore, so the numbers can be checked by hand.
+
+Set up a Cargo project as in [[file:../getting-started.org][Getting started]]. The program needs no input file.
+
+* A pore with a file of guests
+The wall is a tube of rings with twelve atoms each, 6 Å from the axis. Ten guests sit on the axis, 2 Å apart. The cell is 20 Å wide, with the tube in its middle.
+
+#+begin_src rust
+use seams::{HostGuestOptions, PoreAxis, PoreOptions, PoreProfileOptions, System};
+
+const GUEST: i32 = 1;
+const WALL: i32 = 2;
+
+fn main() -> Result<(), seams::Error> {
+    let (radius, width, length) = (6.0, 20.0, 20.0);
+    let mut atoms = Vec::new();
+    let mut types = Vec::new();
+    for layer in 0..10 {
+        let z = 2.0 * f64::from(layer);
+        atoms.push([width / 2.0, width / 2.0, z]);
+        types.push(GUEST);
+        for site in 0..12 {
+            let (sin, cos) = (f64::from(site) * 30.0_f64.to_radians()).sin_cos();
+            atoms.push([width / 2.0 + radius * cos, width / 2.0 + radius * sin, z]);
+            types.push(WALL);
+        }
+    }
+    let mut system = System::new()?;
+    let cell = [0.0, 0.0, 0.0, width, width, length, 0.0, 0.0, 0.0];
+    system.set_atoms(&atoms, &cell, &types, &[])?;
+
+    // The axis runs along z, through the middle of the wall atoms.
+    let pore = PoreOptions {
+        axis: PoreAxis::Edge(seams::Axis::Z),
+        framework: WALL,
+        ..Default::default()
+    };
+    let found = system.pore_frame(&pore)?;
+    println!("centre {:.1} {:.1}", found.centre[0], found.centre[1]);
+
+    // How many guests and wall atoms lie in each shell of 2.5 angstroms?
+    for species in [GUEST, WALL] {
+        let profiles = system.pore_profiles(&PoreProfileOptions {
+            pore,
+            species,
+            radial_bins: 4,
+            r_max: Some(10.0),
+            ..Default::default()
+        })?;
+        let shells: Vec<String> = profiles
+            .radial
+            .number
+            .iter()
+            .zip(&profiles.radial.volume)
+            .map(|(density, volume)| format!("{:3.0}", density * volume))
+            .collect();
+        println!("type {species}: {}", shells.join(" "));
+    }
+
+    let guests = system.host_guest(&HostGuestOptions {
+        guest: GUEST,
+        framework: WALL,
+        cutoff: 6.5,
+    })?;
+    let first = guests.nearest[0].expect("the pore has a wall");
+    println!("wall at {:.1}, contacts {:?}", first.distance, guests.contacts(0));
+    Ok(())
+}
+#+end_src
+
+#+begin_src text
+centre 10.0 10.0
+type 1:  10   0   0   0
+type 2:   0   0 120   0
+wall at 6.0, contacts Some([36])
+#+end_src
+
+All ten guests lie in the innermost shell, and the 120 wall atoms in the shell from 5 to 7.5 Å. Each guest has the twelve atoms of its own ring at 6 Å. The next ring on either side lies at 6.3 Å, inside the cutoff, which makes 36.
+
+* Choose the pore
+[[file:../api/seams/struct.PoreOptions.html][=PoreOptions=]] takes the longest edge of the cell and the periodic centroid of the framework unless you say otherwise. Set =framework= to the type of the wall, so that the centre depends on the wall alone. Give =centre= in fractional coordinates when the cell has more than one pore.
+
+=pore_profiles= returns three [[file:../api/seams/struct.Profile.html][=Profile=]]s: against the distance from the axis, the angle about it and the place along it. Each one has the density by number and by mass, and the volume of every bin. The volume counts only the part of a ring that lies inside the cell, so the density stays right up to its corners.
+
+* Density along a line
+For a slab or a layer, [[file:../api/seams/struct.DensityProfileOptions.html][=System::density_profile=]] gives the density along an edge of the cell or any other direction. Its bins are fractions of the cell, so the profile of a cell that changes its size keeps its bins.
+
+* Reference
+Goswami, R., Goswami, A., and Singh, J. K. (2020). [[https://doi.org/10.1021/acs.jcim.0c00031][d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations]]. /Journal of Chemical Information and Modeling/, 60(4), 2169-2177.

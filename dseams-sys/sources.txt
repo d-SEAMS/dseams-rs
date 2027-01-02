@@ -20,9 +20,11 @@ src/cutoff_csr.cpp
 src/density.cpp
 src/diamond_cna.cpp
 src/eq9_cover.cpp
+src/euclidean_mic.cpp
 src/exception_typeinfo.cpp
 src/franzblau.cpp
 src/generic.cpp
+src/hydrogen_owner.cpp
 src/ira_sofi.cpp
 src/local_symmetry.cpp
 src/lc_threads.cpp
@@ -32,7 +34,9 @@ src/order_parameter.cpp
 src/ozaki.cpp
 src/pntCorrespondence.cpp
 src/pore.cpp
+src/radical_cells.cpp
 src/rdf.cpp
+src/real_harmonics.cpp
 src/ring.cpp
 src/ring_count_dense.cpp
 src/ring_count_fast.cpp
@@ -41,6 +45,7 @@ src/seams_input.cpp
 src/seams_output.cpp
 src/shapeMatch.cpp
 src/shell2_count.cpp
+src/shell_classify.cpp
 src/shell_kernel.cpp
 src/site.cpp
 src/smooth_cage.cpp
@@ -55,7 +60,7 @@ src/trajectory.cpp
 src/tum_offload.cpp
 src/voronoi_qlm.cpp
 src/water_select.cpp
+src/xyz_text.cpp
 src/ylm_cartesian.cpp
-# Compiled on their own with the instruction-set flags meson gives them.
+# Compiled a second time as the AVX2 copy that shell_classify.cpp picks per call.
 avx2: src/shell_classify.cpp
-avx512: src/ylm_cartesian_avx512.cpp

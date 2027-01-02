@@ -3,7 +3,7 @@ name = "dseams"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Rust d-SEAMS API: CHILL/+, Steinhardt, neighbours, rings, cages, RDF/CN, H-bonds, density, fingerprints, contacts, domains, prisms, monolayers, symmetry and brine; LAMMPS/XYZ, optional CON/chemfiles"
+description = "Rust d-SEAMS API: CHILL/+, Steinhardt, SOAP, neighbours, rings, cages, RDF/CN, H-bonds, density, fingerprints, contacts, domains, prisms, monolayers, symmetry and brine; LAMMPS/XYZ, optional CON/chemfiles"
 authors.workspace = true
 license = "MIT"
 homepage.workspace = true
@@ -20,7 +20,9 @@ include = [
   "/tests/cpp_match.rs",
   "/tests/rings_from_csr.rs",
   "/tests/voronoi.rs",
+  "/tests/soap.rs",
   "/tests/hydrogen_bonds.rs",
+  "/tests/analyses.rs",
   "/examples/**",
   "/tests/data/**",
   "/README.md",

@@ -1,11 +1,20 @@
 # Rust bindings for d-SEAMS (`dseams-rs`)
 
-Rust interface to [d-SEAMS](https://dseams.info). The crate exposes `CHILL` and
-`CHILL+` labels, Steinhardt order, and neighbor lists. Methods compute rings, cages, radial
-distribution functions (RDF), coordination numbers, and hydrogen bonds. Other
-modules measure density profiles, fingerprints, contacts, domains, prisms,
-monolayers, symmetry, and planar brine fronts. The reader loads LAMMPS and Cartesian coordinate (XYZ) files. Optional readers
-handle configuration (CON) and chemfiles formats.
+Rust interface to [d-SEAMS](https://dseams.info), an engine that analyses the
+structure of molecular simulations. The crate covers the whole C API:
+
+- **Ice and order.** `CHILL` and `CHILL+` labels, Steinhardt orders, tetrahedral
+  order, local structure index, and Smooth Overlap of Atomic Positions (SOAP)
+  spectra.
+- **Networks.** Neighbour lists, primitive rings, chordless cycles, cages, prisms,
+  hydrogen bonds and their lifetimes, and topological fingerprints.
+- **Geometry.** Radial distribution functions (RDF), density profiles, Voronoi and
+  radical cells, pores, guests in a framework, and planar brine fronts.
+- **Motion.** Mean-squared displacement, reorientation, and unwrapped paths.
+- **Collective variables.** Smooth ring, cage and cluster variables with gradients.
+
+It reads LAMMPS dumps and Cartesian coordinate (XYZ) files, and configuration
+(CON) and chemfiles formats when the engine has their readers.
 
 The C++ engine and its C API (`libseams`, header `seams.h`) live in
 [seams-core](https://github.com/d-SEAMS/seams-core). This repository contains
@@ -26,11 +35,11 @@ cargo add dseams --features bundled
 ```
 
 The `bundled` feature compiles the engine from source, so nothing else needs
-installing. It needs Rust 1.89 or newer and a C++20 compiler with OpenMP on
+installing. It needs Rust 1.91.1 or newer and a C++20 compiler with OpenMP on
 x86_64. It reads LAMMPS dumps and XYZ files, and uses installed chemfiles
 and readcon-core libraries when pkg-config finds them.
 
-The bundled engine uses rgsafemath 0.9.0. To use compensated products
+The bundled engine uses rgsafemath 0.28.1. To use compensated products
 and sums, set `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier` before launching
 your program. Linking an installed engine without `bundled` requires
 Rust 1.85 or newer and uses the math backend of that library.
@@ -68,7 +77,7 @@ Its build script uses the first of these that applies:
    header directories.
 2. **Feature `bundled`**: compile the C API and Eigen 3.4.0 from the
    engine sources bundled in the package, with the `cc` crate. It needs
-   x86_64 and C++20 with OpenMP. Chemfiles 0.10 and readcon-core 0.16 are
+   x86_64 and C++20 with OpenMP. Chemfiles 0.10 and readcon-core 0.19+ are
    enabled when pkg-config finds them.
 3. **pkg-config**: module `seams`, at least 2.14.0 and below 3.0.0.
 

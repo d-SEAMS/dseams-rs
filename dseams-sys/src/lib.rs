@@ -44,6 +44,9 @@ pub const SEAMS_CHILL_OVITO: c_int = 1;
 pub const SEAMS_GRAPH_CUTOFF: c_int = 0;
 pub const SEAMS_GRAPH_MUTUAL: c_int = 1;
 pub const SEAMS_GRAPH_SEEDED: c_int = 2;
+pub const SEAMS_SOAP_PROCESS: c_int = 0;
+pub const SEAMS_SOAP_COMPONENT: c_int = 1;
+pub const SEAMS_SOAP_ANGLE: c_int = 2;
 pub const SEAMS_TETRAHEDRAL_NEAREST_FOUR: c_int = 0;
 pub const SEAMS_TETRAHEDRAL_WITHIN_CUTOFF: c_int = 1;
 pub const SEAMS_CAGE_WATER: c_int = 0;
@@ -165,7 +168,7 @@ pub type seams_quench_callback = Option<
     ) -> c_int,
 >;
 
-extern "C" {
+unsafe extern "C" {
     pub fn seams_abi() -> c_int;
     pub fn seams_version() -> c_int;
     pub fn seams_version_major() -> c_int;
@@ -315,6 +318,13 @@ extern "C" {
     ) -> c_int;
     pub fn seams_voronoi_find(
         sys: *mut seams_system,
+        seed_radius: f64,
+        out: *mut *mut seams_voronoi,
+    ) -> c_int;
+    pub fn seams_voronoi_find_radical(
+        sys: *mut seams_system,
+        radii: *const f64,
+        n_radii: usize,
         seed_radius: f64,
         out: *mut *mut seams_voronoi,
     ) -> c_int;
@@ -1072,6 +1082,19 @@ extern "C" {
         l_max: c_int,
         cutoff: f64,
         sigma: f64,
+        values: *mut f64,
+        values_cap: usize,
+        jacobian: *mut f64,
+        jacobian_cap: usize,
+        dim_out: *mut usize,
+    ) -> c_int;
+    pub fn seams_soap_spectrum_route(
+        sys: *mut seams_system,
+        n_max: c_int,
+        l_max: c_int,
+        cutoff: f64,
+        sigma: f64,
+        route: c_int,
         values: *mut f64,
         values_cap: usize,
         jacobian: *mut f64,

@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "capnp"
-version = "0.21.7"
+version = "0.27.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e92edec8974fcd7ece90bb021db782abe14a61c10c817f197f700fef7430eb8"
+checksum = "98216f4102645406ce4dbb0d2b3511cae502537885bae5662812ccc1fe6b04e7"
 dependencies = [
  "embedded-io",
 ]
@@ -56,14 +56,14 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "dseams"
-version = "2.20.1"
+version = "2.20.4"
 dependencies = [
  "dseams-sys",
 ]
 
 [[package]]
 name = "dseams-sys"
-version = "2.20.1"
+version = "2.20.4"
 dependencies = [
  "cc",
  "linkcell",
@@ -79,9 +79,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "embedded-io"
-version = "0.6.1"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
+checksum = "9eb1aa714776b75c7e67e1da744b81a129b3ff919c8712b5e1b32252c1f07cc7"
 
 [[package]]
 name = "find-msvc-tools"
@@ -118,21 +118,25 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "linkcell"
-version = "0.8.8"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4bba0da44cc2cc7cc46cd56bd1de89434d286d876739f9af37a133d6db1eda8"
+checksum = "469cfe2fa80855c38ea845196101c392d9e09666ef754b26907e06f73d55753e"
 dependencies = [
  "capnp",
  "cc",
  "minimage",
  "rayon",
+ "rgsafemath-core 0.27.1",
 ]
 
 [[package]]
 name = "minimage"
-version = "0.3.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4d9056ef929dbf8524218387b6d1216f3669e347260e345e5319e87d24ab2bc"
+checksum = "3364b96ad33a6fcf5b1b664f11b76e5f7379015a8c267982efcc3d50f15c85c8"
+dependencies = [
+ "rgsafemath-core 0.27.1",
+]
 
 [[package]]
 name = "pkg-config"
@@ -167,19 +171,35 @@ dependencies = [
 ]
 
 [[package]]
-name = "rgsafemath-capi"
-version = "0.9.0"
+name = "rgsafemath-algo"
+version = "0.28.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2128c825614367c22e9db27b99c427d5b9c1df31dd6391eddf3397630be54c8f"
+checksum = "2c84b1587bff3a9f5017164d9073b0796e47a10c8c3beb4066c54784a691582b"
 dependencies = [
- "rgsafemath-core",
+ "rgsafemath-core 0.28.1",
+]
+
+[[package]]
+name = "rgsafemath-capi"
+version = "0.28.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d9a8efa72306ed177f101c92f3a819572d8d071ee29847baa1213ddb79e7fb0"
+dependencies = [
+ "rgsafemath-algo",
+ "rgsafemath-core 0.28.1",
 ]
 
 [[package]]
 name = "rgsafemath-core"
-version = "0.9.0"
+version = "0.27.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c050327310f1f8bc76f787bb34c1a9e843ae3af55100be2008aa78c14e13b66a"
+checksum = "80fff26f3a5f7bc5859d3a9ffff4748564de3f5e5ab9cb97725855f877b93654"
+
+[[package]]
+name = "rgsafemath-core"
+version = "0.28.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce4b4560669186a7e0b6f0510d5c2be9d11d96378b50dcf8cb5c1f0cf8b5e5e8"
 
 [[package]]
 name = "shlex"

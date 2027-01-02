@@ -30,15 +30,16 @@
 //!
 //! # How the crate is organised
 //!
-//! A [`System`] holds one frame. [`System::set_ortho`], [`System::set_frame`],
-//! [`System::set_atoms`] and [`System::read`] fill it, and every analysis is
-//! a method on it. A cell is nine numbers in the LAMMPS order: origin, edge
+//! A [`System`] holds one frame. [`System::from_file`] reads one, and
+//! [`System::set_ortho`], [`System::set_frame`] and [`System::set_atoms`] store
+//! [`Points`] of your own. Every analysis is a method on it. A cell is nine numbers in the LAMMPS order: origin, edge
 //! lengths, then the tilts `xy`, `xz` and `yz`.
 //!
 //! - Ice labels: [`System::chill`] and [`System::chill_plus`] return a
 //!   [`Classification`] indexed by [`Label`]. They take [`ChillOptions`].
 //! - Order parameters: [`System::q4q6`], [`System::steinhardt`],
 //!   [`System::ql`] and [`System::q6bar`].
+//! - Local environments: [`System::soap`] gives power spectra as [`Soap`].
 //! - Structure: [`System::neighbours`] gives [`Neighbours`],
 //!   [`System::rings`] gives [`Rings`], and [`System::cages`] gives [`Cages`].
 //!   [`System::signature_cages`] counts closed cages by ring signature.
@@ -48,6 +49,16 @@
 //!   [`HbondLifetimeAccumulator`] follows ordered or unordered bond pairs across frames.
 //! - Topology: [`System::fingerprint`], [`System::prisms`] and
 //!   [`System::domains`].
+//! - Local order: [`System::tetrahedral_order`] and
+//!   [`System::local_structure_index`], for a [`Selection`] of atoms.
+//! - Trajectories: [`MsdAccumulator`] and [`ReorientationAccumulator`] take
+//!   one frame at a time. [`unwrap_positions`] and [`unwrap_centres`] return
+//!   whole paths.
+//! - Molecules: [`System::molecule_centres`], [`System::molecule_dipoles`] and
+//!   [`System::water_vectors`].
+//! - Pores and profiles: [`System::pore_profiles`], [`System::host_guest`] and
+//!   [`System::density_profile`].
+//! - Collective variables with gradients: [`CollectiveVariables`].
 //! - Ice fronts in brine: [`System::brine`] gives [`Brine`].
 //!
 //! Analyses with several settings take an options struct that implements
@@ -87,7 +98,7 @@
 //! [engine book](https://docs.dseams.info) covers the science behind each
 //! analysis.
 
-#![deny(missing_docs)]
+#![deny(missing_docs, missing_debug_implementations)]
 
 pub use seams_sys as ffi;
 
@@ -96,8 +107,43 @@ pub use seams_sys as ffi;
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+mod codes;
+mod cv;
+mod dynamics;
+mod frame;
+mod local_order;
+mod molecules;
+mod network;
+mod points;
+mod pore;
+mod quench;
+mod traits;
+
+pub use cv::{
+    Clause, CollectiveVariable, CollectiveVariables, CvTopology, GyrationWeight, RationalSwitch,
+    RebuildOptions, StateGradients,
+};
+pub use dynamics::{
+    MsdAccumulator, MsdCurve, MsdFit, MsdOptions, ReorientationAccumulator, ReorientationCurve,
+    ReorientationFit, ReorientationOptions, UnwrappedCentres, unwrap_centres, unwrap_positions,
+};
+pub use frame::AtomCloud;
+pub use local_order::{Selection, TetrahedralShell};
+pub use molecules::{
+    MoleculeCentres, MoleculeDipoles, MoleculeOptions, OrientationOrder, WaterVectors,
+    orientation_order,
+};
+pub use network::{ChordlessCycles, EdgeWindow, HbondEdge, RingCoverage, RingLabels, RingWinding};
+pub use points::Points;
+pub use pore::{
+    DensityProfileOptions, HostGuest, HostGuestOptions, Line, NearestSite, PoreAxis, PoreFrame,
+    PoreOptions, PoreProfileOptions, PoreProfiles, Profile,
+};
+pub use quench::{FrameCensus, QuenchOptions, QuenchReport};
+
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_int, c_void};
+use std::path::Path;
 
 /// Status codes. The numeric values match `seams_status`.
 ///
@@ -188,6 +234,29 @@ pub enum ChillRule {
     Published = ffi::SEAMS_CHILL_PUBLISHED,
     /// OVITO Chill+ modifier.
     Ovito = ffi::SEAMS_CHILL_OVITO,
+}
+
+/// How the built-in SOAP spectra take the harmonics of a neighbour.
+///
+/// The routes agree to rounding. A libseams built with rgdesc has a route of
+/// its own and refuses the other two with [`Status::Argument`].
+///
+/// ```
+/// assert_eq!(seams::SoapRoute::default(), seams::SoapRoute::Process);
+/// assert_eq!(seams::SoapRoute::Angle as i32, 2);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(i32)]
+pub enum SoapRoute {
+    /// The route that the environment variable `SEAMS_SOAP` names, or
+    /// [`SoapRoute::Component`].
+    #[default]
+    Process = ffi::SEAMS_SOAP_PROCESS,
+    /// From the components of each bond, the faster route.
+    Component = ffi::SEAMS_SOAP_COMPONENT,
+    /// From the angles of each bond, as a sum over the spherical harmonics of
+    /// the library. Agrees with `Component` to rounding.
+    Angle = ffi::SEAMS_SOAP_ANGLE,
 }
 
 /// CHILL and CHILL+ atom label. `Classification::counts[label as usize]` is the population.
@@ -486,6 +555,22 @@ fn atom_count(n_coords: usize) -> Result<i32, Error> {
     i32::try_from(n_coords / 3).map_err(|_| Error::argument("too many points"))
 }
 
+/// An array of zeros whose length is the product of `extents`.
+fn zeros(extents: &[usize]) -> Result<Vec<f64>, Error> {
+    let length = extents.iter().try_fold(1usize, |n, m| n.checked_mul(*m));
+    let mut out = Vec::new();
+    match length {
+        Some(length) if out.try_reserve_exact(length).is_ok() => {
+            out.resize(length, 0.0);
+            Ok(out)
+        }
+        _ => Err(Error::from_status(
+            ffi::SEAMS_ERR_NOMEM,
+            "the result does not fit into memory".into(),
+        )),
+    }
+}
+
 /// Eight-atom cubic diamond used by the crate examples.
 ///
 /// The lattice constant is `2.75 * 4 / sqrt(3)` angstroms. The returned
@@ -590,8 +675,8 @@ pub fn num_threads() -> i32 {
 /// let err = seams::nframes("\0").expect_err("a nul cannot be a path");
 /// assert_eq!(err.code(), seams_sys::SEAMS_ERR_ARG);
 /// ```
-pub fn nframes(path: &str) -> Result<usize, Error> {
-    let text = c_text(path)?;
+pub fn nframes(path: impl AsRef<Path>) -> Result<usize, Error> {
+    let text = frame::c_path(path.as_ref())?;
     let mut count = 0usize;
     check(
         unsafe { ffi::seams_path_nframes(text.as_ptr(), &mut count) },
@@ -734,6 +819,43 @@ impl Default for Q6BarOptions {
             cutoff: 3.5,
             species: 0,
             ice_cut: 0.36,
+        }
+    }
+}
+
+/// Knobs for SOAP power spectra.
+///
+/// ```
+/// let options = seams::SoapOptions { l_max: 6, ..Default::default() };
+/// assert_eq!(options.n_max, 4);
+/// assert!(!options.jacobian);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SoapOptions {
+    /// Number of radial functions. At least 1.
+    pub n_max: i32,
+    /// Largest degree of the spherical harmonics. At least 0.
+    pub l_max: i32,
+    /// Positive cutoff, angstroms.
+    pub cutoff: f64,
+    /// Width of the Gaussians, angstroms. Positive.
+    pub sigma: f64,
+    /// Also return the derivatives by the coordinates. The linked libseams
+    /// needs the rgdesc backend for them.
+    pub jacobian: bool,
+    /// How the built-in backend takes the harmonics.
+    pub route: SoapRoute,
+}
+
+impl Default for SoapOptions {
+    fn default() -> Self {
+        Self {
+            n_max: 4,
+            l_max: 4,
+            cutoff: 3.5,
+            sigma: 0.5,
+            jacobian: false,
+            route: SoapRoute::Process,
         }
     }
 }
@@ -942,14 +1064,14 @@ impl Default for BondOptions {
     }
 }
 
-/// Geometric settings for a directed donor–hydrogen–acceptor bond.
+/// Geometric settings for a directed donor-hydrogen-acceptor bond.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DirectedBondOptions {
-    /// Donor–acceptor cutoff, angstroms.
+    /// Donor-acceptor cutoff, angstroms.
     pub cutoff: f64,
     /// Hydrogen species code.
     pub hydrogen: i32,
-    /// Acceptor–hydrogen cutoff, angstroms.
+    /// Acceptor-hydrogen cutoff, angstroms.
     pub distance: f64,
     /// Acceptor-centred angle cutoff, degrees.
     pub angle: f64,
@@ -979,9 +1101,9 @@ pub struct DirectedHbond {
     pub hydrogen: i32,
     /// Zero-based acceptor heavy-atom index.
     pub acceptor: i32,
-    /// Minimum-image acceptor–hydrogen distance, angstroms.
+    /// Minimum-image acceptor-hydrogen distance, angstroms.
     pub acceptor_hydrogen_distance: f64,
-    /// Minimum-image donor–acceptor distance, angstroms.
+    /// Minimum-image donor-acceptor distance, angstroms.
     pub donor_acceptor_distance: f64,
     /// Acceptor-centred angle, degrees (zero for a linear bond).
     pub angle: f64,
@@ -1402,6 +1524,35 @@ pub struct Q6Bar {
     pub n_ice: i32,
 }
 
+/// SOAP power spectrum of every atom.
+///
+/// ```
+/// let (xyz, edge) = seams::diamond8();
+/// let mut system = seams::System::new()?;
+/// system.set_ortho(&xyz, edge, edge, edge)?;
+/// let soap = system.soap(&seams::SoapOptions { cutoff: 3.0, ..Default::default() })?;
+/// // Ten pairs of the four radial functions, each with the degrees 0 to 4.
+/// assert_eq!(soap.width, 50);
+/// assert_eq!(soap.values.len(), 8 * soap.width);
+/// // Every atom of the crystal has the same environment.
+/// let first = &soap.values[..soap.width];
+/// for atom in soap.values.chunks_exact(soap.width) {
+///     assert!(atom.iter().zip(first).all(|(a, b)| (a - b).abs() < 1e-9));
+/// }
+/// # Ok::<(), seams::Error>(())
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct Soap {
+    /// Entries of one atom.
+    pub width: usize,
+    /// `width` entries for each atom, one atom after another.
+    pub values: Vec<f64>,
+    /// Derivative of every entry by every coordinate. The row of an entry of
+    /// `values` holds `x`, `y` and `z` of each atom. `None` when the
+    /// derivatives were not requested.
+    pub jacobian: Option<Vec<f64>>,
+}
+
 /// Partial radial distribution.
 ///
 /// ```
@@ -1661,6 +1812,7 @@ impl VoronoiCells {
 }
 
 /// Borrowed geometry of every cell, in frame order.
+#[derive(Debug, Clone)]
 pub struct VoronoiView<'a> {
     /// Cell volumes in cubic angstroms.
     pub volumes: &'a [f64],
@@ -1697,6 +1849,7 @@ impl<'a> VoronoiView<'a> {
 }
 
 /// An image-resolved face of a periodic Voronoi cell.
+#[derive(Debug, Clone)]
 pub struct VoronoiFace<'a> {
     /// Zero-based index of the neighbouring site in the input frame.
     pub neighbour: i32,
@@ -1725,6 +1878,7 @@ pub struct NeighbourPair {
 /// Iterator of directed neighbour pairs.
 ///
 /// Yields [`NeighbourPair`]. Created by [`Neighbours::pairs`].
+#[derive(Debug, Clone)]
 pub struct NeighbourPairs<'a> {
     offsets: &'a [i32],
     cols: &'a [i32],
@@ -2057,6 +2211,7 @@ impl Rings {
 }
 
 /// Iterator of primitive rings. Each item is a [`Result`] of vertex indices.
+#[derive(Debug, Clone)]
 pub struct RingIter<'a> {
     rings: &'a Rings,
     index: i32,
@@ -2072,6 +2227,11 @@ impl Iterator for RingIter<'_> {
         let index = self.index;
         self.index += 1;
         Some(self.rings.vertices(index))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let left = usize::try_from(self.rings.size() - self.index).unwrap_or(0);
+        (left, Some(left))
     }
 }
 
@@ -2489,7 +2649,14 @@ impl System {
     /// assert_eq!(system.count(), 8);
     /// # Ok::<(), seams::Error>(())
     /// ```
-    pub fn set_ortho(&mut self, xyz: &[f64], lx: f64, ly: f64, lz: f64) -> Result<(), Error> {
+    pub fn set_ortho(
+        &mut self,
+        xyz: &(impl Points + ?Sized),
+        lx: f64,
+        ly: f64,
+        lz: f64,
+    ) -> Result<(), Error> {
+        let xyz = xyz.flat();
         let n = atom_count(xyz.len())?;
         check(
             unsafe {
@@ -2525,7 +2692,12 @@ impl System {
     /// assert_eq!(system.count(), 8);
     /// # Ok::<(), seams::Error>(())
     /// ```
-    pub fn set_frame(&mut self, xyz: &[f64], box9: &[f64; 9]) -> Result<(), Error> {
+    pub fn set_frame(
+        &mut self,
+        xyz: &(impl Points + ?Sized),
+        box9: &[f64; 9],
+    ) -> Result<(), Error> {
+        let xyz = xyz.flat();
         let n = atom_count(xyz.len())?;
         check(
             unsafe {
@@ -2558,11 +2730,12 @@ impl System {
     /// ```
     pub fn set_atoms(
         &mut self,
-        xyz: &[f64],
+        xyz: &(impl Points + ?Sized),
         box9: &[f64],
         types: &[i32],
         ids: &[i32],
     ) -> Result<(), Error> {
+        let xyz = xyz.flat();
         if xyz.len() % 3 != 0 {
             return Err(Error::argument("coordinates are not a multiple of 3"));
         }
@@ -2610,8 +2783,13 @@ impl System {
     /// assert!(!err.message().is_empty());
     /// # Ok::<(), seams::Error>(())
     /// ```
-    pub fn read(&mut self, path: &str, frame: i32, type_filter: i32) -> Result<(), Error> {
-        let text = c_text(path)?;
+    pub fn read(
+        &mut self,
+        path: impl AsRef<Path>,
+        frame: i32,
+        type_filter: i32,
+    ) -> Result<(), Error> {
+        let text = frame::c_path(path.as_ref())?;
         check(
             unsafe { ffi::seams_system_read(self.ptr, text.as_ptr(), frame, type_filter) },
             self.handle(),
@@ -2804,6 +2982,81 @@ impl System {
             median,
             n_ice,
         })
+    }
+
+    /// SOAP power spectrum of every atom.
+    ///
+    /// The built-in backend has `n_max` radial channels for all atom types
+    /// together. Each atom gets `n_max * (n_max + 1) / 2 * (l_max + 1)`
+    /// entries in the order `(k, k', l)`, with `k <= k'` and the degree `l`
+    /// fastest. A libseams built with rgdesc has `n_max` channels for each
+    /// atom type, other radial functions, and the derivatives. A libseams
+    /// without rgdesc refuses `jacobian` with [`Status::Argument`].
+    ///
+    /// ```
+    /// let (xyz, edge) = seams::diamond8();
+    /// let mut system = seams::System::new()?;
+    /// system.set_ortho(&xyz, edge, edge, edge)?;
+    /// let options = seams::SoapOptions { n_max: 3, l_max: 2, cutoff: 3.0, ..Default::default() };
+    /// let soap = system.soap(&options)?;
+    /// assert_eq!(soap.width, 18);
+    /// assert!(soap.jacobian.is_none());
+    /// # Ok::<(), seams::Error>(())
+    /// ```
+    pub fn soap(&mut self, options: &SoapOptions) -> Result<Soap, Error> {
+        let atoms = self.count() as usize;
+        // Without an array for the values the call only tells the width. A
+        // backend that has no derivatives refuses the empty array for them.
+        let mut empty = [0.0; 0];
+        let asked = options.jacobian.then_some(&mut empty[..]);
+        let width = self.soap_into(options, None, asked)?;
+        let mut values = zeros(&[atoms, width])?;
+        let mut jacobian = options
+            .jacobian
+            .then(|| zeros(&[atoms, width, atoms, 3]))
+            .transpose()?;
+        self.soap_into(options, Some(&mut values), jacobian.as_deref_mut())?;
+        Ok(Soap {
+            width,
+            values,
+            jacobian,
+        })
+    }
+
+    // Fill the arrays that are given and return the entries of one atom.
+    fn soap_into(
+        &mut self,
+        options: &SoapOptions,
+        values: Option<&mut [f64]>,
+        jacobian: Option<&mut [f64]>,
+    ) -> Result<usize, Error> {
+        fn parts(array: Option<&mut [f64]>) -> (*mut f64, usize) {
+            array.map_or((std::ptr::null_mut(), 0), |array| {
+                (array.as_mut_ptr(), array.len())
+            })
+        }
+        let (values, values_cap) = parts(values);
+        let (jacobian, jacobian_cap) = parts(jacobian);
+        let mut width = 0;
+        check(
+            unsafe {
+                ffi::seams_soap_spectrum_route(
+                    self.ptr,
+                    options.n_max,
+                    options.l_max,
+                    options.cutoff,
+                    options.sigma,
+                    options.route as i32,
+                    values,
+                    values_cap,
+                    jacobian,
+                    jacobian_cap,
+                    &mut width,
+                )
+            },
+            self.handle(),
+        )?;
+        Ok(width)
     }
 
     /// Tessellate the selected sites of a fully periodic frame.
@@ -3243,7 +3496,7 @@ impl System {
         Ok(n_bonds)
     }
 
-    /// Enumerate directed donor–hydrogen–acceptor bonds in the current frame.
+    /// Enumerate directed donor-hydrogen-acceptor bonds in the current frame.
     ///
     /// Hydrogen assignment uses the molecule IDs from the trajectory. Donor
     /// and acceptor type sets may differ, for example to select water donors

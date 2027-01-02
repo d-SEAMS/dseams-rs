@@ -3,7 +3,7 @@
 //!
 //! `cargo run --example minimal [dump]` reads `tests/data/genice_sI.lammpstrj`
 //! when no path is given.
-use seams::{num_threads, set_num_threads, version, System};
+use seams::{System, num_threads, set_num_threads, version};
 use std::env;
 use std::fs::File;
 use std::io::{BufRead, BufReader};

@@ -50,9 +50,9 @@ unset SEAMS_LIBDIR SEAMS_LIB_DIR
 python3 dseams-sys/vendor.py --source ../seams-core
 cargo clippy --features bundled --all-targets -- -D warnings
 cargo test --features bundled --test ice --examples -- --test-threads=1
-cargo +1.89.0 build --locked --features bundled --all-targets
-SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --test ice --test voronoi
-SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --test ice --test voronoi
+cargo +1.91.1 build --locked --features bundled --all-targets
+SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier cargo test --features bundled --test ice --test soap --test voronoi
+SEAMS_PRODUCT=repro SEAMS_SUM=repro cargo test --features bundled --test ice --test soap --test voronoi
 cargo package --workspace --allow-dirty
 #+end_src
 
