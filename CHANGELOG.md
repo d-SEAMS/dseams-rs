@@ -11,6 +11,35 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.21.1] - 2027-01-02
+
+### Added
+
+- The `dseams` crate adds the method `System::soap`, which returns the SOAP power spectrum of every atom as `Soap`. With `SoapOptions { jacobian: true, .. }`, it also returns the derivatives by the coordinates when `libseams` has the rgdesc backend; other builds of `libseams` refuse that call with `Status::Argument`.
+- The `dseams` crate wraps every analysis of the C API.
+  New in this release are the mean-squared displacement, reorientation and unwrapped paths, the centres, dipoles and water directions of molecules, the tetrahedral order and the local structure index, the axis and profiles of a pore, the contacts of guests with a framework, densities along a line, the coverage and winding of rings, chordless cycles, single hydrogen bonds, radical cells, collective variables with states and gradients, and the census of a quenched frame.
+- The manual links to its public dashboard, usage figures and citations and lets readers display one sentence per line.
+- `Label`, `RingSymmetry`, `CageLabel` and `SiteKind` convert from the integers of the engine with `TryFrom`, and `Label` and `RingSymmetry` implement `Display`.
+  Every handle implements `Debug`, and `&Rings` and `&Neighbours` work in a `for` loop.
+- `SoapOptions` has the field `route`.
+  `SoapRoute::Component` is the faster route and the default, and `SoapRoute::Angle` sums over the spherical harmonics of the library, as earlier releases did. The two agree to rounding.
+- `System` gives back its `positions`, `types`, `ids`, `molecules` and `cell`, and `set_positions` moves the atoms of a stored frame.
+  `System::from_file` reads one frame into a new system.
+
+### Changed
+
+- Calls that take coordinates accept `[[f64; 3]]` as well as flat slices, through the trait `Points`.
+  `System::read` and `nframes` accept every type that converts to a `Path`.
+- The bundled engine is seams-core 2.21.1, and the version of the crates follows it.
+  Two local orders take the nearest image in a tilted cell, the local density decides a pair at the cutoff as the neighbour lists do, and calls that promise the same bits keep that promise on ARM. The [notes of the engine](https://github.com/d-SEAMS/seams-core/blob/v2.21.1/CHANGELOG.md) list every change since 2.20.1.
+  A build with the `bundled` feature needs Rust 1.91.1 or newer, because linkcell 0.12.0 does.
+- The crates use the 2024 edition of Rust. The minimum supported version stays at 1.85, or 1.91.1 with the `bundled` feature.
+
+### Security
+
+- With the `bundled` feature of `dseams` and `dseams-sys`, `cargo deny check advisories` passes without an exception for RUSTSEC-2025-0143, because the build takes linkcell 0.12.0 with capnp 0.27 instead of linkcell 0.8.8 with capnp 0.21. linkcell calls the functions that RUSTSEC-2025-0143 names only in the code that the Cap'n Proto compiler generates for linkcell's own schema.
+
+
 ## [2.20.1] - 2026-12-23
 
 ### Changed

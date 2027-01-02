@@ -1,1 +1,0 @@
-The `dseams` crate adds the method `System::soap`, which returns the SOAP power spectrum of every atom as `Soap`. With `SoapOptions { jacobian: true, .. }`, it also returns the derivatives by the coordinates when `libseams` has the rgdesc backend; other builds of `libseams` refuse that call with `Status::Argument`.
